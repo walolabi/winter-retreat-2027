@@ -18,6 +18,7 @@ var WR = (function () {
     datesAr: 'الخميس والجمعة ٢٨ و٢٩ يناير ٢٠٢٧',
     earlyPrice: 300, latePrice: 350,
     earlyUntil: '2027-01-10',   // inclusive, Riyadh date
+    openFrom: '2026-12-04',     // first day of registration (Friday), inclusive, Riyadh date
     lastDay: '2027-01-29',
     prefix: 'WR27-'
   };
@@ -161,8 +162,13 @@ var WR = (function () {
     return riyadhDate(now) <= EVENT.earlyUntil ? EVENT.earlyPrice : EVENT.latePrice;
   }
 
+  function registrationNotYet(now) {
+    return riyadhDate(now) < EVENT.openFrom;
+  }
+
   function registrationOpen(now) {
-    return riyadhDate(now) <= EVENT.lastDay;
+    var d = riyadhDate(now);
+    return d >= EVENT.openFrom && d <= EVENT.lastDay;
   }
 
   function formatEntry(n) {
@@ -191,7 +197,7 @@ var WR = (function () {
     IBAN: IBAN, BARQ_DISPLAY: '+966 54 999 8390', OFFICER: '966550900243', EVENT: EVENT,
     toLatinDigits: toLatinDigits, compact: compact, matchReceipt: matchReceipt, amountsIn: amountsIn, holderSeen: holderSeen,
     normalizePhone: normalizePhone, riyadhDate: riyadhDate, priceFor: priceFor,
-    registrationOpen: registrationOpen, formatEntry: formatEntry, parseEntryCode: parseEntryCode,
+    registrationOpen: registrationOpen, registrationNotYet: registrationNotYet, formatEntry: formatEntry, parseEntryCode: parseEntryCode,
     waLink: waLink
   };
 })();

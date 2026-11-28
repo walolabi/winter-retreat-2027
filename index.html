@@ -69,6 +69,8 @@
     <p class="note" style="margin-top:12px">مسؤول التسجيل: <span class="ltr">+966 55 090 0243</span></p>
   </section>
 
+  <section id="notYetView" class="card result hidden"><p class="big">التسجيل يبدأ الجمعة ٤ ديسمبر ٢٠٢٦</p><p>ترقّب فتح التسجيل في هذا الرابط.</p><p>للاستفسار: مسؤول التسجيل <span class="ltr">+966 55 090 0243</span></p></section>
+
   <section id="closedView" class="card result hidden"><p class="big">انتهى التسجيل</p><p>للاستفسار: مسؤول التسجيل <span class="ltr">+966 55 090 0243</span></p></section>
 
   <p class="foot">
@@ -89,7 +91,8 @@
   var price = WR.priceFor();
   $('priceNow').textContent = ar(price); $('priceInline').textContent = ar(price);
   if (price === WR.EVENT.latePrice) { $('priceNextLbl').textContent = 'كان حتى ١٠ يناير'; $('priceNext').textContent = '٣٠٠ ريال'; }
-  if (!WR.registrationOpen()) { $('formView').classList.add('hidden'); $('closedView').classList.remove('hidden'); }
+  if (WR.registrationNotYet()) { $('formView').classList.add('hidden'); $('notYetView').classList.remove('hidden'); }
+  else if (!WR.registrationOpen()) { $('formView').classList.add('hidden'); $('closedView').classList.remove('hidden'); }
 
   document.querySelectorAll('.copy').forEach(function (b) {
     b.addEventListener('click', function () {
