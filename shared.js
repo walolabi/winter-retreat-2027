@@ -1,0 +1,198 @@
+/* Shared rules for the Winter Retreat 2027 registration.
+ * The SAME code runs in three places: the browser (index/checkin/admin),
+ * the Node tests (tests/run-tests.mjs), and Google Apps Script (copied into
+ * apps-script/Code.gs by build.py between the SHARED markers).
+ * Plain ES5-style functions on purpose (Apps Script V8 is fine with ES2015+, but keep it simple). */
+var WR = (function () {
+  var IBAN = 'SA5305000068201303322000';
+  var ACCOUNT_NO = '68201303322000';          // Alinma account number = last 14 digits of the IBAN
+  var IBAN_PREFIX_MIN = 'SA53050000682013';    // first 16 chars: enough when the end is masked
+  var IBAN_TAIL = '3322000';                   // last 7 digits: enough together with "SA53" when the middle is masked
+  var BARQ = '549998390';                      // Barq / stc bank mobile without 0 / 966
+  // Words that appear on the registration page itself but never on a bank receipt.
+  var PAGE_MARKERS = ['مسؤول التسجيل', 'نتعافى', 'مدة الامتناع', 'نسخ الآيبان', 'WR27'];
+
+  var EVENT = {
+    nameAr: 'الملتقى الشتوي ٢٠٢٧ — المنطقة الوسطى',
+    themeAr: 'نحن بالفعل نتعافى',
+    datesAr: 'الخميس والجمعة ٢٨ و٢٩ يناير ٢٠٢٧',
+    earlyPrice: 300, latePrice: 350,
+    earlyUntil: '2027-01-10',   // inclusive, Riyadh date
+    lastDay: '2027-01-29',
+    prefix: 'WR27-'
+  };
+
+  // Arabic-Indic (U+0660..) and Eastern Arabic/Persian (U+06F0..) digits -> 0-9
+  function toLatinDigits(s) {
+    return String(s == null ? '' : s).replace(/[٠-٩]/g, function (c) {
+      return String(c.charCodeAt(0) - 0x0660);
+    }).replace(/[۰-۹]/g, function (c) {
+      return String(c.charCodeAt(0) - 0x06F0);
+    });
+  }
+
+  // Remove everything that OCR / banks put between digit groups.
+  function compact(s) {
+    return toLatinDigits(s).toUpperCase()
+      .replace(/[​-‏‪-‮⁦-⁩﻿]/g, '')   // bidi marks, zero-width
+      .replace(/[\s \-_.,:\/\\|()\[\]{}'"`+]/g, '');                    // spaces and separators
+  }
+
+  // Digit runs as they appear (to catch RTL OCR that reverses the order of groups).
+  function digitGroups(s) {
+    return (toLatinDigits(s).toUpperCase().match(/SA\d*|\d+/g) || []);
+  }
+
+  function windowsJoin(groups, maxLen) {
+    var out = [];
+    for (var i = 0; i < groups.length; i++) {
+      var fwd = '', rev = '';
+      for (var j = i; j < groups.length && j < i + maxLen; j++) {
+        fwd = fwd + groups[j];
+        rev = groups[j] + rev;
+        out.push(fwd); out.push(rev);
+      }
+    }
+    return out;
+  }
+
+  // "SA53050000682013 03** ****": the visible digits must equal the IBAN and then a mask char must follow.
+  function maskedEnd(c) {
+    var from = 0, i;
+    while ((i = c.indexOf(IBAN_PREFIX_MIN, from)) >= 0) {
+      var p = IBAN_PREFIX_MIN.length;
+      while (p < IBAN.length && c.charAt(i + p) === IBAN.charAt(p)) p++;
+      if (p < IBAN.length && /[*X•#…●]/.test(c.charAt(i + p))) return true;
+      from = i + 1;
+    }
+    return false;
+  }
+
+  // Arabic letter variants that OCR mixes up; spaces and tatweel removed.
+  function normArabic(s) {
+    return String(s || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, '').toUpperCase();
+  }
+
+  // Account holder: عبدالعزيز عبدالرحمن الرويس (Arabic or Latin, spacing and masking tolerated).
+  function holderSeen(text) {
+    var a = normArabic(toLatinDigits(text));
+    if (a.indexOf('عبدالعزيز') >= 0 && a.indexOf('الرويس') >= 0) return true;
+    if (a.indexOf('عبدالعزيزعبدالرحمن') >= 0) return true;
+    var l = a.replace(/[^A-Z]/g, '');
+    if (/ABD(UL|AL|EL)?AZIZ/.test(l) && /(RUWAI|ROWAI|RUWAY|ROWAY|RWAIS|RUWIS|ROWIS)/.test(l)) return true;
+    return false;
+  }
+
+  // Money amounts written on the receipt: 300 / 300.00 / ٣٠٠٫٠٠ / 1,300.00 -> [300, 1300]
+  function amountsIn(text) {
+    var t = toLatinDigits(text).replace(/\u066B/g, '.').replace(/\u066C/g, ',');
+    var re = /(^|[^0-9.,])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?![0-9]|[.,]\d)/g, m, out = [];
+    while ((m = re.exec(t))) {
+      if (m[3] && Number(m[3]) !== 0) continue;           // 300.50 is not 300
+      var n = Number(m[2].replace(/,/g, ''));
+      if (n > 0 && n < 100000) out.push(n);
+    }
+    return out;
+  }
+
+  /** Decide whether the OCR text of a receipt proves a transfer of the required amount to the
+   *  committee account. Evidence of the account (any one): holder name, Barq/stc number, IBAN /
+   *  account number. AND the amount must be the price that applies (requiredPrice).
+   *  returns {ok, by, accountOk, amountOk, amountSeen} */
+  function matchReceipt(text, requiredPrice) {
+    var c = compact(text);
+    var digitsOnly = c.replace(/[^0-9]/g, '');
+    var res = { ok: false, by: '', accountOk: false, amountOk: false, amountSeen: '' };
+    var amounts = amountsIn(text);
+    var want = requiredPrice || priceFor();
+    for (var q = 0; q < amounts.length; q++) {
+      if (amounts[q] === want) res.amountOk = true;
+    }
+    for (var q2 = 0; q2 < amounts.length; q2++) {
+      if (amounts[q2] === 300 || amounts[q2] === 350) { res.amountSeen = String(amounts[q2]); if (amounts[q2] === want) break; }
+    }
+
+    // A screenshot of OUR page also shows the IBAN and the name: never accept it automatically.
+    var t = String(text || '');
+    for (var g = 0; g < PAGE_MARKERS.length; g++) {
+      if (t.indexOf(PAGE_MARKERS[g]) >= 0) { res.by = 'يشبه لقطة من صفحة التسجيل'; res.suspect = true; return res; }
+    }
+
+    var by = '';
+    if (holderSeen(text)) by = 'اسم صاحب الحساب';
+    else if (c.indexOf(BARQ) >= 0) by = 'رقم برق / stc bank';
+    else if (c.indexOf(IBAN) >= 0) by = 'IBAN كامل';
+    else if (maskedEnd(c)) by = 'IBAN (آخره مخفي)';
+    else if (c.indexOf('SA53') >= 0 && c.indexOf(IBAN_TAIL) >= 0) by = 'IBAN (وسطه مخفي)';
+    else if (digitsOnly.indexOf(ACCOUNT_NO) >= 0) by = 'رقم الحساب';
+    else {
+      // RTL OCR sometimes prints "8390 999 054" or "2000 0332 2013 0068 0500 SA53"
+      var w = windowsJoin(digitGroups(text), 7);
+      for (var k = 0; k < w.length && !by; k++) {
+        if (w[k].indexOf(BARQ) >= 0) by = 'رقم برق / stc bank (ترتيب معكوس)';
+        else if (w[k].indexOf(IBAN) >= 0) by = 'IBAN (ترتيب معكوس)';
+        else if (w[k].indexOf(ACCOUNT_NO) >= 0) by = 'رقم الحساب (ترتيب معكوس)';
+      }
+    }
+    res.accountOk = !!by;
+    res.by = by;
+    res.ok = res.accountOk && res.amountOk;
+    return res;
+  }
+
+  /** Saudi mobile -> 9665XXXXXXXX, or '' if not valid. */
+  function normalizePhone(input) {
+    var d = toLatinDigits(input).replace(/[^0-9]/g, '');
+    if (d.indexOf('00966') === 0) d = d.slice(5);
+    else if (d.indexOf('966') === 0) d = d.slice(3);
+    if (d.indexOf('0') === 0) d = d.slice(1);
+    if (/^5\d{8}$/.test(d)) return '966' + d;
+    return '';
+  }
+
+  /** Date string YYYY-MM-DD in Riyadh (UTC+3, no DST). */
+  function riyadhDate(now) {
+    var t = (now ? new Date(now) : new Date()).getTime() + 3 * 3600 * 1000;
+    return new Date(t).toISOString().slice(0, 10);
+  }
+
+  function priceFor(now) {
+    return riyadhDate(now) <= EVENT.earlyUntil ? EVENT.earlyPrice : EVENT.latePrice;
+  }
+
+  function registrationOpen(now) {
+    return riyadhDate(now) <= EVENT.lastDay;
+  }
+
+  function formatEntry(n) {
+    var s = String(n);
+    while (s.length < 4) s = '0' + s;
+    return EVENT.prefix + s;
+  }
+
+  /** Whatever the scanner typed (even with an Arabic keyboard layout: "ثق27-0001", "٠٠٠١")
+   *  -> "WR27-0001", or '' if it cannot be a ticket number. */
+  function parseEntryCode(input) {
+    var d = toLatinDigits(input).replace(/[^0-9]/g, '');
+    if (!d) return '';
+    if (d.length === 6 && d.indexOf('27') === 0) d = d.slice(2);   // "27" + 4 digits from WR27-XXXX
+    else if (d.length > 6) return '';
+    var n = parseInt(d, 10);
+    if (!n || n > 9999) return '';
+    return formatEntry(n);
+  }
+
+  function waLink(phone9665, text) {
+    return 'https://wa.me/' + phone9665 + (text ? '?text=' + encodeURIComponent(text) : '');
+  }
+
+  return {
+    IBAN: IBAN, BARQ_DISPLAY: '+966 54 999 8390', OFFICER: '966550900243', EVENT: EVENT,
+    toLatinDigits: toLatinDigits, compact: compact, matchReceipt: matchReceipt, amountsIn: amountsIn, holderSeen: holderSeen,
+    normalizePhone: normalizePhone, riyadhDate: riyadhDate, priceFor: priceFor,
+    registrationOpen: registrationOpen, formatEntry: formatEntry, parseEntryCode: parseEntryCode,
+    waLink: waLink
+  };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = WR;

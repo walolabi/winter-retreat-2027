@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1330">
+<title>دعوة — الملتقى الشتوي ٢٠٢٧</title>
+<link rel="stylesheet" href="style.css?v=1">
+<style>
+  .ticket { max-width: 420px; margin: 18px auto 0; background: #fbf6ea; color: #14193a; border-radius: 22px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  .ticket .art { display: block; width: 100%; height: auto; }
+  .ticket .body { padding: 18px 22px 22px; text-align: center; }
+  .ticket .hello { font-size: .85rem; color: #6b6a7a; margin: 0; }
+  .ticket .who { font-family: 'Ruqaa', 'Alexandria', serif; font-size: 2rem; line-height: 1.4; color: #0b1330; margin: 2px 0 4px; word-break: break-word; }
+  .ticket .when { margin: 0 0 14px; font-size: .95rem; }
+  .ticket .codes { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 16px; border-top: 1px dashed #cdbf9c; }
+  .ticket .qr { width: 168px; height: 168px; }
+  .ticket .qr svg, .ticket .qr img { width: 100%; height: 100%; display: block; }
+  .ticket .bar { width: 100%; max-width: 300px; height: 64px; }
+  .ticket .entry { font-size: 1.5rem; font-weight: 700; letter-spacing: .08em; color: #0b1330; }
+  .ticket .entry small { display: block; font-size: .72rem; letter-spacing: 0; font-weight: 400; color: #6b6a7a; }
+  .ticket .hint { font-size: .78rem; color: #6b6a7a; margin: 10px 0 0; }
+  .state { max-width: 420px; margin: 40px auto; }
+  @media print { body { background: #fff; } .no-print { display: none !important; } .ticket { box-shadow: none; } }
+</style>
+</head>
+<body>
+<div id="demoBar" class="demo-bar hidden no-print">وضع تجريبي: هذه الدعوة محفوظة في هذا الجهاز فقط.</div>
+<main class="wrap">
+  <div id="loading" class="state card result"><div class="busy on"><span class="spin"></span>جارٍ فتح الدعوة…</div></div>
+
+  <div id="okView" class="hidden">
+    <p id="newMsg" class="hidden no-print" style="text-align:center;color:var(--gold2);margin:18px 0 0;font-weight:600">تم تأكيد تسجيلك، وهذه دعوتك</p>
+    <article class="ticket" aria-label="دعوة الملتقى">
+      <img class="art" src="img/invite-art.jpg" width="1080" height="814" alt="شعار الملتقى «نحن بالفعل نتعافى» وشعار زمالة المدمنين المجهولين">
+      <div class="body">
+        <p class="hello">يسعدنا حضورك</p>
+        <h1 class="who" id="who"></h1>
+        <p class="when">الملتقى الشتوي — المنطقة الوسطى<br><b>الخميس والجمعة ٢٨ و٢٩ يناير ٢٠٢٧</b></p>
+        <div class="codes">
+          <div class="qr" id="qr" role="img" aria-label="رمز QR لرقم الدخول"></div>
+          <svg class="bar" id="bar" role="img" aria-label="باركود رقم الدخول"></svg>
+          <div class="entry"><small>رقم الدخول</small><span class="ltr" id="entry"></span></div>
+        </div>
+        <p class="hint">اعرض هذه الدعوة عند البوابة. الدعوة شخصية.</p>
+      </div>
+    </article>
+    <div class="no-print" style="max-width:420px;margin:0 auto">
+      <p class="note" style="text-align:center;margin-top:16px">احفظ هذه الصفحة أو خذ لقطة شاشة لها. الرابط يبقى صالحًا ويمكنك فتحه في أي وقت.</p>
+      <button class="btn ghost" type="button" id="copyLink">نسخ رابط الدعوة</button>
+    </div>
+  </div>
+
+  <div id="pendingView" class="state card result hidden"><p class="big">طلبك قيد التحقق</p><p>سيتحقق مسؤول التسجيل من الإيصال ثم تظهر دعوتك على هذا الرابط.</p>
+    <a class="btn wa" href="https://wa.me/966550900243" target="_blank" rel="noopener">مراسلة مسؤول التسجيل</a></div>
+  <div id="cancelView" class="state card result hidden"><p class="big">هذه الدعوة ملغاة</p><p>للاستفسار تواصل مع مسؤول التسجيل <span class="ltr">+966 55 090 0243</span></p></div>
+  <div id="badView" class="state card result hidden"><p class="big">الرابط غير صحيح</p><p id="badMsg">تأكد من الرابط أو تواصل مع مسؤول التسجيل.</p><a class="btn ghost" href="./">صفحة التسجيل</a></div>
+</main>
+<script src="config.js?v=1"></script>
+<script src="shared.js?v=1"></script>
+<script src="api.js?v=1"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/JsBarcode.code128.min.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  if (API.DEMO) $('demoBar').classList.remove('hidden');
+  var q = new URLSearchParams(location.search), t = q.get('t') || '';
+  function show(id) { $('loading').classList.add('hidden'); $(id).classList.remove('hidden'); }
+  if (!/^[a-f0-9]{20}$/.test(t)) return show('badView');
+  API.call('invite', { t: t }).then(function (r) {
+    if (!r || !r.ok) { $('badMsg').textContent = (r && r.error) || 'تعذّر فتح الدعوة'; return show('badView'); }
+    if (r.status === 'cancelled') return show('cancelView');
+    if (r.status !== 'accepted') return show('pendingView');
+    $('who').textContent = r.name;
+    $('entry').textContent = r.entry;
+    var qr = qrcode(0, 'M'); qr.addData(r.entry); qr.make();
+    $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    JsBarcode('#bar', r.entry, { format: 'CODE128', displayValue: false, margin: 0, height: 64, width: 2, background: 'transparent', lineColor: '#0b1330' });
+    if (q.get('new')) $('newMsg').classList.remove('hidden');
+    document.title = 'دعوة ' + r.name + ' — الملتقى الشتوي ٢٠٢٧';
+    show('okView');
+  });
+  $('copyLink').addEventListener('click', function () {
+    var u = location.origin + location.pathname + '?t=' + t, b = this;
+    var done = function () { b.textContent = 'تم نسخ الرابط'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(u).then(done, done); else done();
+  });
+})();
+</script>
+</body>
+</html>

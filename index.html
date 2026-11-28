@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1330">
+<title>التسجيل — الملتقى الشتوي ٢٠٢٧ | المنطقة الوسطى</title>
+<link rel="preload" href="fonts/Alexandria-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="demoBar" class="demo-bar hidden">وضع تجريبي: البيانات تُحفظ في هذا الجهاز فقط، لا تُرسل لأحد. لا تستخدمه للتسجيل الحقيقي.</div>
+<header class="hero">
+  <img class="phone" src="img/hero-phone.webp" width="900" height="678" alt="شعار الملتقى «نحن بالفعل نتعافى» وشعار زمالة المدمنين المجهولين">
+  <img class="wide" src="img/hero-wide.webp" width="1600" height="682" alt="شعار الملتقى «نحن بالفعل نتعافى» وشعار زمالة المدمنين المجهولين">
+</header>
+<main class="wrap">
+  <div class="title">
+    <h1>الملتقى الشتوي</h1>
+    <p>المنطقة الوسطى — زمالة المدمنين المجهولين</p>
+  </div>
+
+  <section class="facts" aria-label="معلومات الملتقى">
+    <div class="fact wide"><small>الموعد</small><b>الخميس والجمعة ٢٨ و٢٩ يناير ٢٠٢٧</b></div>
+    <div class="fact"><small>رسوم التسجيل اليوم</small><b class="price-now"><span id="priceNow">٣٠٠</span> ريال</b></div>
+    <div class="fact"><small id="priceNextLbl">من ١١ يناير ٢٠٢٧</small><b id="priceNext">٣٥٠ ريال</b></div>
+  </section>
+
+  <section id="formView">
+    <div class="card">
+      <h2>١. حوّل الرسوم</h2>
+      <p class="lead">حوّل <b id="priceInline">٣٠٠</b> ريال إلى الحساب التالي، واحتفظ بصورة الإيصال.</p>
+      <div class="pay-row"><span class="lbl">الآيبان</span><span class="val"><span class="ltr" id="iban">SA53 0500 0068 2013 0332 2000</span></span><button class="copy" type="button" data-copy="SA5305000068201303322000">نسخ</button></div>
+      <div class="pay-row"><span class="lbl">المصرف</span><span class="val">مصرف الإنماء</span></div>
+      <div class="pay-row"><span class="lbl">صاحب الحساب</span><span class="val">عبدالعزيز عبدالرحمن الرويس</span></div>
+      <div class="pay-row"><span class="lbl">برق أو stc bank</span><span class="val"><span class="ltr">+966 54 999 8390</span></span><button class="copy" type="button" data-copy="0549998390">نسخ</button></div>
+    </div>
+
+    <form class="card" id="regForm" novalidate>
+      <h2>٢. سجّل بياناتك</h2>
+      <p class="lead">بعد التسجيل تظهر دعوتك مباشرة إذا تطابق الإيصال مع الحساب والمبلغ.</p>
+      <label class="f">الاسم كما تريده أن يظهر على الدعوة
+        <input type="text" id="name" name="name" maxlength="60" autocomplete="name" required>
+      </label>
+      <label class="f">مدة الامتناع
+        <small>مثال: سنة و٣ أشهر</small>
+        <input type="text" id="clean" name="clean" maxlength="40" required>
+      </label>
+      <label class="f">رقم الجوال
+        <input type="tel" id="phone" name="phone" inputmode="tel" placeholder="05XXXXXXXX" autocomplete="tel" required>
+      </label>
+      <label class="f">إيصال التحويل
+        <small>صورة واضحة للإيصال أو ملف PDF، يظهر فيها المبلغ والحساب المحوَّل إليه.</small>
+        <span class="drop" id="drop"><span class="ic" aria-hidden="true">⇪</span><span id="fileLbl">اضغط لاختيار صورة الإيصال</span>
+          <input type="file" id="file" accept="image/*,application/pdf" required></span>
+      </label>
+      <p class="err" id="err" role="alert"></p>
+      <button class="btn" id="send" type="submit">إرسال التسجيل</button>
+      <div class="busy" id="busy"><span class="spin"></span><span id="busyTxt">جارٍ قراءة الإيصال…</span></div>
+    </form>
+  </section>
+
+  <section id="pendingView" class="card result hidden" aria-live="polite">
+    <p class="big">تم إرسال طلبك بنجاح</p>
+    <p>لم نتمكن من مطابقة الإيصال آليًا، وسيتحقق منه مسؤول التسجيل ثم يرسل لك الدعوة.</p>
+    <p class="note">لتسريع ذلك، أرسل له رسالة الآن:</p>
+    <a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener">مراسلة مسؤول التسجيل على واتساب</a>
+    <p class="note" style="margin-top:12px">مسؤول التسجيل: <span class="ltr">+966 55 090 0243</span></p>
+  </section>
+
+  <section id="closedView" class="card result hidden"><p class="big">انتهى التسجيل</p><p>للاستفسار: مسؤول التسجيل <span class="ltr">+966 55 090 0243</span></p></section>
+
+  <p class="foot">
+    <img src="img/na-service-white.png" alt="" width="34" height="34">
+    للاستفسار: مسؤول التسجيل <a class="ltr" href="https://wa.me/966550900243" target="_blank" rel="noopener">+966 55 090 0243</a><br>
+    لجنة خدمات المنطقة الوسطى — زمالة المدمنين المجهولين
+  </p>
+</main>
+<script src="config.js?v=1"></script>
+<script src="shared.js?v=1"></script>
+<script src="api.js?v=1"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var ar = function (n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); };
+  if (API.DEMO) $('demoBar').classList.remove('hidden');
+
+  var price = WR.priceFor();
+  $('priceNow').textContent = ar(price); $('priceInline').textContent = ar(price);
+  if (price === WR.EVENT.latePrice) { $('priceNextLbl').textContent = 'كان حتى ١٠ يناير'; $('priceNext').textContent = '٣٠٠ ريال'; }
+  if (!WR.registrationOpen()) { $('formView').classList.add('hidden'); $('closedView').classList.remove('hidden'); }
+
+  document.querySelectorAll('.copy').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var done = function () { b.textContent = 'تم النسخ'; b.classList.add('done'); setTimeout(function () { b.textContent = 'نسخ'; b.classList.remove('done'); }, 1800); };
+      if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(done, done); else done();
+    });
+  });
+
+  var file = null;
+  $('file').addEventListener('change', function () {
+    file = this.files[0] || null;
+    $('fileLbl').textContent = file ? file.name : 'اضغط لاختيار صورة الإيصال';
+    $('drop').classList.toggle('has', !!file);
+  });
+
+  // Shrink big photos (faster upload, still sharp enough to read): max 2000px, JPEG.
+  function prepare(f) {
+    return new Promise(function (ok) {
+      var asIs = function () { var r = new FileReader(); r.onload = function () { ok({ name: f.name, type: f.type || 'application/octet-stream', data: String(r.result).split(',')[1] }); }; r.readAsDataURL(f); };
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 900000) return asIs();
+      var img = new Image(), url = URL.createObjectURL(f);
+      img.onload = function () {
+        var k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        ok({ name: f.name.replace(/\.\w+$/, '') + '.jpg', type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.88).split(',')[1] });
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); asIs(); };
+      img.src = url;
+    });
+  }
+
+  $('regForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('name').value.trim(), clean = $('clean').value.trim(), phone = WR.normalizePhone($('phone').value);
+    var err = !name ? 'اكتب الاسم كما تريده على الدعوة' : !clean ? 'اكتب مدة الامتناع' : !phone ? 'رقم الجوال غير صحيح (مثال: 0551234567)'
+      : !file ? 'ارفع صورة إيصال التحويل' : file.size > 10 * 1024 * 1024 ? 'حجم الملف كبير، الحد ١٠ ميجابايت' : '';
+    $('err').textContent = err;
+    if (err) return;
+    $('send').disabled = true; $('busy').classList.add('on');
+    $('busyTxt').textContent = 'جارٍ رفع الإيصال وقراءته… قد يستغرق نصف دقيقة';
+    prepare(file).then(function (f) {
+      return API.call('register', { name: name, clean: clean, phone: phone, file: f });
+    }).then(function (r) {
+      $('send').disabled = false; $('busy').classList.remove('on');
+      if (!r || !r.ok) { $('err').textContent = (r && r.error) || 'حدث خطأ، حاول مرة أخرى'; return; }
+      if (r.status === 'accepted') {
+        try { localStorage.setItem('wr27_my_invite', r.token); } catch (x) {}
+        location.href = 'invite.html?t=' + r.token + '&new=1';
+        return;
+      }
+      var msg = 'السلام عليكم، سجّلت في الملتقى الشتوي ٢٠٢٧ باسم «' + name + '» ورقم جوالي 0' + phone.slice(3) +
+        '، وأرفقت إيصال التحويل في صفحة التسجيل. أرجو التحقق منه وإصدار الدعوة. شكرًا لك.';
+      $('waBtn').href = WR.waLink(WR.OFFICER, msg);
+      $('formView').classList.add('hidden'); $('pendingView').classList.remove('hidden');
+      window.scrollTo({ top: $('pendingView').offsetTop - 20, behavior: 'smooth' });
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>مسؤول التسجيل — الملتقى الشتوي ٢٠٢٧</title>
+<link rel="stylesheet" href="style.css?v=1">
+<style>
+  .adm { max-width: 900px; margin: 0 auto; padding: 18px 16px 40px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+  .tabs button { background: transparent; border: 1px solid var(--line); color: var(--sand); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .85rem; cursor: pointer; }
+  .tabs button.on { background: var(--gold); color: #1c1606; border-color: var(--gold); }
+  .reg { background: rgba(14,22,54,.88); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+  .reg .h { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .reg .h b { color: var(--sand); font-size: 1.05rem; }
+  .tag { font-size: .75rem; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+  .t-ok { background: #0f5132; } .t-pend { background: #6b4a00; } .t-can { background: #6e1a1d; }
+  .reg .m { color: var(--mute); font-size: .82rem; margin-top: 4px; }
+  .reg .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .reg .acts a, .reg .acts button { font: inherit; font-size: .8rem; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--gold2); cursor: pointer; text-decoration: none; }
+  .reg .acts .pri { background: var(--gold); color: #1c1606; border-color: var(--gold); }
+  .login { max-width: 380px; margin: 60px auto; }
+</style>
+</head>
+<body>
+<div id="demoBar" class="demo-bar hidden">وضع تجريبي: رمز مسؤول التسجيل للتجربة <span class="ltr">12345678</span></div>
+<form class="login card" id="loginView">
+  <h2>صفحة مسؤول التسجيل</h2>
+  <p class="lead">مراجعة الإيصالات، إصدار الدعوات وإلغاؤها.</p>
+  <input type="password" id="pin" inputmode="numeric" autocomplete="off" aria-label="رمز مسؤول التسجيل">
+  <p class="err" id="loginErr"></p>
+  <button class="btn" type="submit">دخول</button>
+</form>
+<main class="adm hidden" id="admView">
+  <h1 style="margin:0;font-size:1.2rem;color:var(--gold);font-weight:600">التسجيلات — الملتقى الشتوي ٢٠٢٧</h1>
+  <p class="note" id="sum"></p>
+  <div class="tabs" id="tabs">
+    <button data-f="بانتظار التحقق" class="on">قيد التحقق</button><button data-f="مقبول">مقبولة</button><button data-f="ملغاة">ملغاة</button><button data-f="">الكل</button>
+  </div>
+  <input type="text" id="q" placeholder="بحث بالاسم أو الجوال أو رقم الدخول" aria-label="بحث">
+  <div id="list" style="margin-top:12px"></div>
+  <p class="note">الصفّ الكامل (مع رابط الإيصال ونص القراءة الآلية) موجود في جدول قوقل.</p>
+</main>
+<script src="config.js?v=1"></script>
+<script src="shared.js?v=1"></script>
+<script src="api.js?v=1"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  if (API.DEMO) $('demoBar').classList.remove('hidden');
+  var pin = sessionStorage.getItem('wr27_admin') || '', rows = [], filter = 'بانتظار التحقق';
+  var base = location.href.replace(/[^\/]*$/, '');
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function load() { API.call('list', { pin: pin }).then(function (r) {
+    if (!r || !r.ok) { sessionStorage.removeItem('wr27_admin'); $('admView').classList.add('hidden'); $('loginView').classList.remove('hidden'); $('loginErr').textContent = (r && r.error) || ''; return; }
+    rows = r.rows; $('sum').textContent = 'مؤكدة ' + r.stats.total + ' • قيد التحقق ' + r.stats.pending + ' • دخلوا ' + r.stats.inside; render(); }); }
+  function render() {
+    var q = WR.toLatinDigits($('q').value.trim()), box = $('list'); box.innerHTML = '';
+    rows.slice().reverse().filter(function (r) { return (!filter || r.status === filter) && (!q || (r.name + ' ' + r.phone + ' ' + r.entry).indexOf(q) >= 0); }).forEach(function (r) {
+      var c = el('div', 'reg'), h = el('div', 'h');
+      h.appendChild(el('b', '', r.name));
+      h.appendChild(el('span', 'tag ' + (r.status === 'مقبول' ? 't-ok' : r.status === 'ملغاة' ? 't-can' : 't-pend'), r.status + (r.entry ? ' • ' + r.entry : '')));
+      c.appendChild(h);
+      c.appendChild(el('div', 'm', 'الجوال 0' + String(r.phone).slice(3) + ' • الامتناع: ' + r.clean + ' • المبلغ ' + r.price + ' • ' + r.time));
+      c.appendChild(el('div', 'm', 'الفحص الآلي: ' + r.check + (r.notes ? ' • ' + r.notes : '') + (r.checkin ? ' • دخل ' + r.checkin : '')));
+      var a = el('div', 'acts');
+      if (r.receipt) { var rc = el('a', '', 'فتح الإيصال'); rc.href = r.receipt; rc.target = '_blank'; a.appendChild(rc); }
+      if (r.status === 'بانتظار التحقق') a.appendChild(btn('اعتماد وإصدار الدعوة', 'approve', r, 'pri'));
+      if (r.status !== 'ملغاة') a.appendChild(btn('إلغاء', 'cancel', r));
+      else a.appendChild(btn('إعادة', 'restore', r));
+      var wa = el('a', '', 'واتساب'); wa.target = '_blank';
+      wa.href = WR.waLink(r.phone, r.status === 'مقبول'
+        ? 'السلام عليكم، معك مسؤول التسجيل في الملتقى الشتوي ٢٠٢٧. تم تأكيد تسجيلك باسم «' + r.name + '»، رقم الدخول ' + r.entry + '. رابط دعوتك: ' + base + 'invite.html?t=' + r.id
+        : 'السلام عليكم، معك مسؤول التسجيل في الملتقى الشتوي ٢٠٢٧. وصلنا تسجيلك باسم «' + r.name + '» ونحتاج نتأكد من إيصال التحويل معك.');
+      a.appendChild(wa); c.appendChild(a); box.appendChild(c);
+    });
+    if (!box.children.length) box.appendChild(el('p', 'note', 'لا توجد تسجيلات هنا.'));
+  }
+  function btn(txt, action, r, cls) {
+    var b = el('button', cls || '', txt); b.type = 'button';
+    b.onclick = function () {
+      if (action === 'cancel' && !confirm('إلغاء دعوة ' + r.name + '؟')) return;
+      b.disabled = true; API.call(action, { pin: pin, id: r.id }).then(function (x) { if (!x.ok) alert(x.error); load(); });
+    };
+    return b;
+  }
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return;
+    filter = b.dataset.f; [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); render(); });
+  $('q').addEventListener('input', render);
+  $('loginView').addEventListener('submit', function (e) { e.preventDefault(); var p = $('pin').value.trim();
+    API.call('login', { pin: p, admin: true }).then(function (r) {
+      if (r && r.ok) { pin = p; sessionStorage.setItem('wr27_admin', p); $('loginView').classList.add('hidden'); $('admView').classList.remove('hidden'); load(); }
+      else $('loginErr').textContent = (r && r.error) || 'الرمز غير صحيح'; }); });
+  if (pin) { $('loginView').classList.add('hidden'); $('admView').classList.remove('hidden'); load(); }
+})();
+</script>
+</body>
+</html>
