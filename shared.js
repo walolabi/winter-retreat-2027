@@ -19,6 +19,7 @@ var WR = (function () {
     earlyPrice: 300, latePrice: 350,
     earlyUntil: '2027-01-10',   // inclusive, Riyadh date
     openFrom: '2026-12-04',     // first day of registration (Friday), inclusive, Riyadh date
+    openNow: true,              // his order 2026-11-30: open from now for his own trials; set false to restore the 4 Dec start (openFrom stays)
     lastDay: '2027-01-29',
     prefix: 'WR27-'
   };
@@ -163,12 +164,13 @@ var WR = (function () {
   }
 
   function registrationNotYet(now) {
+    if (EVENT.openNow) return false;
     return riyadhDate(now) < EVENT.openFrom;
   }
 
   function registrationOpen(now) {
     var d = riyadhDate(now);
-    return d >= EVENT.openFrom && d <= EVENT.lastDay;
+    return (EVENT.openNow || d >= EVENT.openFrom) && d <= EVENT.lastDay;
   }
 
   function formatEntry(n) {
