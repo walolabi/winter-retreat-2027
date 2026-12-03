@@ -179,7 +179,7 @@ var WR = (function () {
     return EVENT.prefix + s;
   }
 
-  /** Whatever the scanner typed (even with an Arabic keyboard layout: "ثق27-0001", "٠٠٠١")
+  /** Whatever the door person typed (even with an Arabic keyboard layout: "ثق27-0001", "٠٠٠١")
    *  -> "WR27-0001", or '' if it cannot be a ticket number. */
   function parseEntryCode(input) {
     var d = toLatinDigits(input).replace(/[^0-9]/g, '');

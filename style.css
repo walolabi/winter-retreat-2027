@@ -37,7 +37,7 @@ a { color: var(--gold2); }
 .copy.done { color: var(--ok); border-color: var(--ok); }
 label.f { display: block; margin: 14px 0 0; font-size: .92rem; color: var(--sand); }
 label.f small { display: block; color: var(--mute); font-size: .78rem; margin-top: 1px; }
-input[type=text], input[type=tel], input[type=password] {
+input[type=text], input[type=tel], input[type=password], input[type=search] {
   width: 100%; margin-top: 6px; padding: 13px 14px; border-radius: 12px; border: 1px solid rgba(226,176,79,.35);
   background: #0a1129; color: #fff; font: inherit; font-size: 1rem; outline: none;
 }

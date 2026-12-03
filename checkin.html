@@ -2,44 +2,50 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>بوابة الدخول — الملتقى الشتوي ٢٠٢٧</title>
-<link rel="stylesheet" href="style.css?v=1">
+<meta name="theme-color" content="#0b1330">
+<title>قائمة الدخول — الملتقى الشتوي ٢٠٢٧</title>
+<link rel="stylesheet" href="style.css?v=2">
 <style>
-  .gate { max-width: 980px; margin: 0 auto; padding: 18px 20px 40px; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .top h1 { margin: 0; font-size: 1.2rem; color: var(--gold); font-weight: 600; }
-  .stats { display: flex; gap: 10px; }
-  .stat { background: rgba(18,29,69,.8); border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px; text-align: center; min-width: 92px; }
-  .stat b { display: block; font-size: 1.4rem; color: var(--sand); line-height: 1.3; }
+  .gate { max-width: 720px; margin: 0 auto; padding: 14px 14px 60px; }
+  .gate h1 { margin: 0; font-size: 1.1rem; color: var(--gold); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .stat { background: rgba(18,29,69,.8); border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px; text-align: center; }
+  .stat b { display: block; font-size: 1.5rem; color: var(--sand); line-height: 1.3; }
   .stat small { color: var(--mute); font-size: .74rem; }
-  .scan { margin-top: 18px; display: flex; gap: 10px; }
-  .scan input { margin: 0; font-size: 1.3rem; text-align: center; direction: ltr; letter-spacing: .06em; }
-  .scan .btn { width: auto; margin: 0; padding: 0 22px; flex: none; }
-  .panel { margin-top: 18px; border-radius: 20px; padding: 34px 20px; text-align: center; min-height: 230px; display: flex; flex-direction: column; justify-content: center; border: 2px solid var(--line); background: rgba(14,22,54,.85); transition: background .2s; }
-  .panel .st { font-size: 1.1rem; font-weight: 700; letter-spacing: .02em; }
-  .panel .nm { font-family: 'Ruqaa', 'Alexandria', serif; font-size: 3rem; line-height: 1.35; margin: 6px 0; color: #fff; word-break: break-word; }
-  .panel .meta { color: rgba(255,255,255,.85); font-size: 1rem; }
-  .panel.allowed { background: #0f5132; border-color: var(--ok); }
-  .panel.used { background: #6b4a00; border-color: var(--warn); }
-  .panel.cancelled, .panel.notfound { background: #6e1a1d; border-color: var(--bad); }
-  .log { margin-top: 18px; }
-  .log table { width: 100%; border-collapse: collapse; font-size: .88rem; }
-  .log td, .log th { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,.07); text-align: right; }
-  .log th { color: var(--mute); font-weight: 400; font-size: .78rem; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-inline-end: 6px; }
-  .cam { margin-top: 12px; display: flex; gap: 12px; align-items: flex-start; }
-  .cam video { width: 260px; border-radius: 12px; border: 1px solid var(--line); background: #000; }
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--night); padding: 10px 0 8px; }
+  .bar input { margin: 0; font-size: 1.1rem; }
+  .chips { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  .chips button { background: transparent; border: 1px solid var(--line); color: var(--sand); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .82rem; cursor: pointer; }
+  .chips button.on { background: var(--gold); color: #1c1606; border-color: var(--gold); }
+  .chips .sync { margin-inline-start: auto; color: var(--mute); font-size: .74rem; border: 0; padding: 5px 4px; }
+  .row { display: flex; align-items: center; gap: 10px; background: rgba(14,22,54,.88); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
+  .row.in { border-color: rgba(63,191,127,.55); background: rgba(15,81,50,.45); }
+  .row.can { border-color: rgba(229,72,77,.5); background: rgba(110,26,29,.35); }
+  .row .no { flex: none; min-width: 3.4em; text-align: center; font-weight: 700; color: var(--gold2); font-size: 1rem; }
+  .row .who { flex: 1; min-width: 0; }
+  .row .who b { display: block; color: #fff; font-weight: 600; font-size: 1rem; line-height: 1.4; word-break: break-word; }
+  .row .who small { color: var(--mute); font-size: .78rem; }
+  .row.in .who small { color: #9fe3bf; }
+  .row.can .who small { color: #ffb3b5; }
+  .row .act { flex: none; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+  .row button { font: inherit; border-radius: 10px; cursor: pointer; }
+  .tick { background: linear-gradient(180deg, var(--gold2), var(--gold)); color: #1c1606; border: 0; font-weight: 700; font-size: .95rem; padding: 10px 14px; min-width: 6.5em; }
+  .undo { background: transparent; color: var(--sand); border: 1px solid rgba(255,255,255,.25); font-size: .8rem; padding: 6px 10px; }
+  .row button:disabled { opacity: .55; cursor: wait; }
+  .empty { text-align: center; color: var(--mute); margin-top: 24px; }
+  .toast { position: fixed; inset-inline: 12px; bottom: 14px; max-width: 520px; margin: 0 auto; z-index: 9; border-radius: 14px; padding: 12px 16px; text-align: center; font-weight: 600; color: #fff; background: #6b4a00; border: 1px solid var(--warn); }
+  .toast.ok { background: #0f5132; border-color: var(--ok); }
+  .toast.bad { background: #6e1a1d; border-color: var(--bad); }
   .login { max-width: 380px; margin: 60px auto; }
-  @media (max-width: 640px) { .top { flex-direction: column; align-items: stretch; } .panel .nm { font-size: 2.2rem; } }
 </style>
 </head>
 <body>
 <div id="demoBar" class="demo-bar hidden">وضع تجريبي: يقرأ التسجيلات المحفوظة في هذا المتصفح فقط.</div>
 
 <form class="login card" id="loginView">
-  <h2>بوابة الدخول — الملتقى الشتوي</h2>
+  <h2>قائمة الدخول — الملتقى الشتوي</h2>
   <p class="lead">اكتب رمز البوابة الذي أعطاك إياه مسؤول التسجيل.</p>
   <input type="password" id="pin" inputmode="numeric" autocomplete="off" aria-label="رمز البوابة">
   <p class="err" id="loginErr"></p>
@@ -47,44 +53,110 @@
 </form>
 
 <main class="gate hidden" id="gateView">
-  <div class="top">
-    <h1>بوابة الدخول — الملتقى الشتوي ٢٠٢٧</h1>
-    <div class="stats">
-      <div class="stat"><b id="sIn">٠</b><small>دخلوا</small></div>
-      <div class="stat"><b id="sTotal">٠</b><small>دعوات مؤكدة</small></div>
-      <div class="stat"><b id="sPend">٠</b><small>قيد التحقق</small></div>
+  <h1>قائمة الدخول — الملتقى الشتوي ٢٠٢٧</h1>
+  <div class="stats" aria-live="polite">
+    <div class="stat"><b id="sIn">٠</b><small>دخلوا</small></div>
+    <div class="stat"><b id="sLeft">٠</b><small>لم يدخلوا بعد</small></div>
+    <div class="stat"><b id="sTotal">٠</b><small>المسجّلون</small></div>
+  </div>
+  <div class="bar">
+    <input type="search" id="q" placeholder="اكتب رقم الدعوة أو الاسم" aria-label="بحث برقم الدعوة أو الاسم" autocomplete="off" enterkeyhint="search">
+    <div class="chips" id="chips">
+      <button type="button" data-f="all" class="on">الكل</button><button type="button" data-f="out">لم يدخلوا</button><button type="button" data-f="in">دخلوا</button>
+      <button type="button" class="sync" id="sync" title="تحديث القائمة">تحديث</button>
     </div>
   </div>
-  <form class="scan" id="scanForm" autocomplete="off">
-    <input type="text" id="code" placeholder="امسح الباركود أو اكتب رقم الدخول" aria-label="رقم الدخول" autofocus>
-    <button class="btn" type="submit">تحقق</button>
-    <button class="btn ghost" type="button" id="camBtn" title="استخدام كاميرا اللابتوب لقراءة رمز QR">الكاميرا</button>
-  </form>
-  <div class="cam hidden" id="camBox"><video id="video" playsinline muted></video><p class="note">وجّه رمز QR من جوال الضيف إلى الكاميرا.</p></div>
-  <section class="panel" id="panel" aria-live="assertive">
-    <div class="st">جاهز</div>
-    <div class="meta">امسح دعوة الضيف بقارئ الباركود؛ النتيجة تظهر هنا.</div>
-  </section>
-  <section class="log card"><h2>آخر عمليات المسح</h2>
-    <table><thead><tr><th>الوقت</th><th>رقم الدخول</th><th>الاسم</th><th>النتيجة</th></tr></thead><tbody id="logBody"></tbody></table>
-  </section>
+  <div id="list"><p class="empty"><span class="spin"></span> جارٍ تحميل القائمة…</p></div>
+  <p class="note" style="margin-top:18px">العلامة تُحفظ في جدول التسجيلات، فتظهر على كل الأجهزة. القائمة تتحدث تلقائيًا كل ٢٠ ثانية.</p>
 </main>
+<div id="toast" class="toast hidden" role="status" aria-live="assertive"></div>
+
 <script src="config.js?v=2"></script>
 <script src="shared.js?v=3"></script>
-<script src="api.js?v=1"></script>
+<script src="api.js?v=2"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var ar = function (n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); };
   if (API.DEMO) $('demoBar').classList.remove('hidden');
-  var pin = sessionStorage.getItem('wr27_door') || '';
-  var LABEL = { allowed: 'مسموح بالدخول', used: 'دخل من قبل — مكرر', cancelled: 'دعوة ملغاة — لا يدخل', notfound: 'غير موجود — راجع مسؤول التسجيل' };
-  var COLOR = { allowed: 'var(--ok)', used: 'var(--warn)', cancelled: 'var(--bad)', notfound: 'var(--bad)' };
+  var pin = sessionStorage.getItem('wr27_door') || '', rows = [], filter = 'all', busy = 0, lastSync = 0;
 
-  function setStats(s) { if (!s) return; $('sIn').textContent = ar(s.inside); $('sTotal').textContent = ar(s.total); $('sPend').textContent = ar(s.pending); }
-  function openGate() { $('loginView').classList.add('hidden'); $('gateView').classList.remove('hidden'); $('code').focus();
-    API.call('stats', { pin: pin }).then(function (r) { if (r && r.ok) setStats(r.stats); }); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  // name search that ignores hamza/alef forms, taa marbuta and alef maqsura
+  function norm(s) { return String(s || '').toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim(); }
+  function num(entry) { return parseInt(String(entry).replace(/\D/g, '').slice(-4), 10); }
 
+  var tt = null;
+  function toast(msg, kind) { var t = $('toast'); t.textContent = msg; t.className = 'toast ' + (kind || ''); clearTimeout(tt); tt = setTimeout(function () { t.classList.add('hidden'); }, 3500); }
+  function authFail(r) { if (r && r.auth === false) { sessionStorage.removeItem('wr27_door'); location.reload(); return true; } return false; }
+
+  function setStats(s) { if (!s) return; $('sIn').textContent = ar(s.inside); $('sTotal').textContent = ar(s.total); $('sLeft').textContent = ar(Math.max(0, s.total - s.inside)); }
+  function stamp() { var d = new Date(Date.now() + 3 * 3600e3); $('sync').textContent = 'آخر تحديث ' + ar(d.toISOString().slice(11, 16)); }
+
+  function load(quiet) {
+    if (busy) return Promise.resolve();
+    if (!quiet) $('sync').textContent = 'جارٍ التحديث…';
+    return API.call('roster', { pin: pin }).then(function (r) {
+      if (!r || !r.ok) { if (authFail(r)) return; if (!quiet) toast((r && r.error) || 'تعذّر تحميل القائمة', 'bad'); stamp(); return; }
+      if (busy) return;   // a tick happened meanwhile; next refresh will catch up
+      rows = r.rows; lastSync = Date.now(); setStats(r.stats); render(); stamp();
+    });
+  }
+
+  function render() {
+    var raw = $('q').value, q = norm(raw), digits = WR.toLatinDigits(raw).replace(/\D/g, ''), box = $('list');
+    var n = digits ? num(WR.parseEntryCode(digits) || 'x') : NaN;
+    var onlyDigits = !!digits && /^[\d\s\-]+$/.test(WR.toLatinDigits(raw).trim().replace(/^(wr|ثق)/i, ''));
+    box.innerHTML = '';
+    var shown = rows.filter(function (r) {
+      if (filter === 'in' && !r.checkin) return false;
+      if (filter === 'out' && (r.checkin || r.cancelled)) return false;
+      if (!q) return true;
+      if (onlyDigits) return num(r.entry) === n;
+      return norm(r.name).indexOf(q) >= 0;
+    });
+    shown.forEach(function (r) {
+      var c = el('div', 'row' + (r.cancelled ? ' can' : r.checkin ? ' in' : ''));
+      var no = el('div', 'no'); no.appendChild(el('span', 'ltr', String(num(r.entry)).padStart(4, '0'))); c.appendChild(no);
+      var who = el('div', 'who'); who.appendChild(el('b', '', r.name));
+      who.appendChild(el('small', '', r.cancelled ? 'دعوة ملغاة — لا يدخل' : r.checkin ? 'دخل الساعة ' + ar(r.checkin) : 'لم يدخل بعد'));
+      c.appendChild(who);
+      if (!r.cancelled) {
+        var act = el('div', 'act');
+        if (!r.checkin) act.appendChild(button('tick', 'دخل ✓', r, true));
+        else act.appendChild(button('undo', 'تراجع', r, false));
+        c.appendChild(act);
+      }
+      box.appendChild(c);
+    });
+    if (!shown.length) box.appendChild(el('p', 'empty', !rows.length ? 'لا توجد دعوات مؤكدة بعد.' : onlyDigits ? 'لا توجد دعوة بهذا الرقم. تأكد من الرقم أو راجع مسؤول التسجيل.' : 'لا يوجد اسم مطابق.'));
+  }
+
+  function button(cls, txt, r, goIn) {
+    var b = el('button', cls, txt); b.type = 'button';
+    b.setAttribute('aria-label', (goIn ? 'تسجيل دخول ' : 'التراجع عن دخول ') + r.name);
+    b.onclick = function () {
+      if (!goIn && !confirm('التراجع عن علامة دخول «' + r.name + '»؟')) return;
+      b.disabled = true; busy++;
+      API.call('mark', { pin: pin, entry: r.entry, 'in': goIn }).then(function (x) {
+        busy--;
+        if (!x || !x.ok) { if (authFail(x)) return; toast((x && x.error) || 'تعذّر الحفظ، حاول مرة أخرى', 'bad'); b.disabled = false; setStats(x && x.stats); return; }
+        r.checkin = x.row.checkin; setStats(x.stats);
+        if (x.already) toast('«' + r.name + '» سبق تسجيل دخوله الساعة ' + ar(x.row.checkin), '');
+        else toast(goIn ? 'تم: «' + r.name + '» دخل' : 'تم التراجع عن دخول «' + r.name + '»', goIn ? 'ok' : '');
+        render();
+        if (goIn && $('q').value) { $('q').value = ''; render(); $('q').focus(); }
+      });
+    };
+    return b;
+  }
+
+  function openGate() {
+    $('loginView').classList.add('hidden'); $('gateView').classList.remove('hidden');
+    load();
+    setInterval(function () { if (!document.hidden && Date.now() - lastSync > 15000) load(true); }, 20000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) load(true); });
+  }
   $('loginView').addEventListener('submit', function (e) {
     e.preventDefault();
     var p = $('pin').value.trim();
@@ -93,62 +165,17 @@
       else $('loginErr').textContent = (r && r.error) || 'الرمز غير صحيح';
     });
   });
-  if (pin) openGate(); else $('pin').focus();
-
-  var ctx = null;
-  function beep(ok) {
-    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-      var o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination);
-      o.frequency.value = ok ? 880 : 220; g.gain.value = .15; o.start(); o.stop(ctx.currentTime + (ok ? .15 : .5)); } catch (e) {}
-  }
-
-  var chain = Promise.resolve(), lastCode = '', lastAt = 0;
-  function check(raw, fromCam) {
-    raw = String(raw || '').trim(); if (!raw) return;
-    if (fromCam && raw === lastCode && Date.now() - lastAt < 4000) return;   // same code read twice by the camera
-    lastCode = raw; lastAt = Date.now();
-    chain = chain.then(function () {
-      var p = $('panel'); p.className = 'panel'; p.innerHTML = '<div class="busy on"><span class="spin"></span>جارٍ التحقق…</div>';
-      return API.call('checkin', { pin: pin, code: raw }).then(function (r) {
-        if (!r || !r.ok) {
-          if (r && r.auth === false) { sessionStorage.removeItem('wr27_door'); location.reload(); return; }
-          p.innerHTML = '<div class="st">تعذّر التحقق</div><div class="meta">' + ((r && r.error) || 'تحقق من الإنترنت ثم امسح مرة أخرى') + '</div>'; beep(false); return;
-        }
-        p.className = 'panel ' + r.result;
-        var meta = r.result === 'allowed' ? 'وقت الدخول ' + r.time : r.result === 'used' ? 'سبق دخوله الساعة ' + r.time : '';
-        p.innerHTML = '<div class="st">' + LABEL[r.result] + '</div>' + (r.name ? '<div class="nm"></div>' : '') +
-          '<div class="meta"><span class="ltr">' + esc(r.entry || raw) + '</span>' + (meta ? ' — ' + meta : '') + '</div>';
-        if (r.name) p.querySelector('.nm').textContent = r.name;
-        beep(r.result === 'allowed'); setStats(r.stats);
-        var tr = document.createElement('tr'), now = new Date(Date.now() + 3 * 3600e3);
-        tr.innerHTML = '<td>' + ar(now.toISOString().slice(11, 16)) + '</td><td><span class="ltr">' + esc(r.entry || raw) + '</span></td><td></td><td><span class="dot" style="background:' + COLOR[r.result] + '"></span>' + LABEL[r.result] + '</td>';
-        tr.children[2].textContent = r.name || '—';
-        $('logBody').prepend(tr); while ($('logBody').children.length > 30) $('logBody').lastChild.remove();
-      });
-    });
-  }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-
-  $('scanForm').addEventListener('submit', function (e) { e.preventDefault(); var v = $('code').value; $('code').value = ''; check(v); $('code').focus(); });
-  // keep the cursor in the box so the scanner always types into it
-  document.addEventListener('click', function (e) { if (!$('gateView').classList.contains('hidden') && !e.target.closest('button,a,input')) $('code').focus(); });
-
-  // optional: laptop camera + jsQR
-  var stream = null, jsqrP = null;
-  $('camBtn').addEventListener('click', function () {
-    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; $('camBox').classList.add('hidden'); return; }
-    jsqrP = jsqrP || new Promise(function (ok) { var s = document.createElement('script'); s.src = 'vendor/jsQR.js'; s.onload = ok; document.head.appendChild(s); });
-    jsqrP.then(function () { return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); }).then(function (st) {
-      stream = st; var v = $('video'); v.srcObject = st; v.play(); $('camBox').classList.remove('hidden');
-      var c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
-      (function loop() {
-        if (!stream) return;
-        if (v.readyState >= 2) { c.width = v.videoWidth; c.height = v.videoHeight; g.drawImage(v, 0, 0);
-          var res = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height); if (res && res.data) check(res.data, true); }
-        setTimeout(loop, 250);
-      })();
-    }).catch(function () { alert('تعذّر تشغيل الكاميرا. اسمح للمتصفح باستخدامها أو استخدم قارئ الباركود.'); });
+  $('q').addEventListener('input', render);
+  $('q').addEventListener('keydown', function (e) {   // Enter with a single match on screen ticks it
+    if (e.key !== 'Enter') return; e.preventDefault();
+    var t = $('list').querySelectorAll('.tick'); if (t.length === 1 && $('list').children.length === 1) t[0].click();
   });
+  $('chips').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'sync') return load();
+    filter = b.dataset.f; [].forEach.call(this.querySelectorAll('[data-f]'), function (x) { x.classList.toggle('on', x === b); }); render();
+  });
+  if (pin) openGate(); else $('pin').focus();
 })();
 </script>
 </body>

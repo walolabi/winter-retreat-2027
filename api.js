@@ -95,6 +95,27 @@ var API = (function () {
         save(db); res.stats = stats(db);
         return Promise.resolve(res);
       }
+      case 'roster':
+        if (!pinOk(p.pin)) return Promise.resolve({ ok: false, auth: false, error: 'الرمز غير صحيح' });
+        return Promise.resolve({ ok: true, stats: stats(db), rows: db.rows.filter(function (x) { return x.entry && x.status !== 'بانتظار التحقق'; })
+          .map(function (x) { return { entry: x.entry, name: x.name, cancelled: x.status === 'ملغاة', checkin: x.checkin ? clock(x.checkin) : '' }; })
+          .sort(function (a, b) { return a.entry < b.entry ? -1 : 1; }) });
+      case 'mark': {
+        if (!pinOk(p.pin)) return Promise.resolve({ ok: false, auth: false, error: 'الرمز غير صحيح' });
+        var me = WR.parseEntryCode(p.entry), mx = db.rows.filter(function (x) { return me && x.entry === me; })[0], out;
+        if (!me) out = { ok: false, error: 'رقم الدعوة غير صحيح' };
+        else if (!mx) out = { ok: false, error: 'لا توجد دعوة بهذا الرقم' };
+        else if (mx.status === 'ملغاة') out = { ok: false, error: 'هذه الدعوة ملغاة — لا يدخل' };
+        else if (mx.status !== 'مقبول') out = { ok: false, error: 'الدعوة غير مؤكدة — راجع مسؤول التسجيل' };
+        else {
+          var already = !!(p['in'] && mx.checkin);
+          if (p['in'] && !mx.checkin) mx.checkin = Date.now();
+          if (!p['in']) mx.checkin = 0;
+          save(db);
+          out = { ok: true, already: already, row: { entry: mx.entry, name: mx.name, cancelled: false, checkin: mx.checkin ? clock(mx.checkin) : '' } };
+        }
+        out.stats = stats(db); return Promise.resolve(out);
+      }
       case 'list':
         if (!pinOk(p.pin, true)) return Promise.resolve({ ok: false, auth: false, error: 'الرمز غير صحيح' });
         return Promise.resolve({ ok: true, stats: stats(db), rows: db.rows.map(function (x) {

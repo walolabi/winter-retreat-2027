@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>مسؤول التسجيل — الملتقى الشتوي ٢٠٢٧</title>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <style>
   .adm { max-width: 900px; margin: 0 auto; padding: 18px 16px 40px; }
   .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
@@ -38,13 +38,13 @@
   <div class="tabs" id="tabs">
     <button data-f="بانتظار التحقق" class="on">قيد التحقق</button><button data-f="مقبول">مقبولة</button><button data-f="ملغاة">ملغاة</button><button data-f="">الكل</button>
   </div>
-  <input type="text" id="q" placeholder="بحث بالاسم أو الجوال أو رقم الدخول" aria-label="بحث">
+  <input type="text" id="q" placeholder="بحث بالاسم أو الجوال أو رقم الدعوة" aria-label="بحث">
   <div id="list" style="margin-top:12px"></div>
   <p class="note">الصفّ الكامل (مع رابط الإيصال ونص القراءة الآلية) موجود في جدول قوقل.</p>
 </main>
 <script src="config.js?v=2"></script>
 <script src="shared.js?v=3"></script>
-<script src="api.js?v=1"></script>
+<script src="api.js?v=2"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -71,7 +71,7 @@
       else a.appendChild(btn('إعادة', 'restore', r));
       var wa = el('a', '', 'واتساب'); wa.target = '_blank';
       wa.href = WR.waLink(r.phone, r.status === 'مقبول'
-        ? 'السلام عليكم، معك مسؤول التسجيل في الملتقى الشتوي ٢٠٢٧. تم تأكيد تسجيلك باسم «' + r.name + '»، رقم الدخول ' + r.entry + '. رابط دعوتك: ' + base + 'invite.html?t=' + r.id
+        ? 'السلام عليكم، معك مسؤول التسجيل في الملتقى الشتوي ٢٠٢٧. تم تأكيد تسجيلك باسم «' + r.name + '»، رقم الدعوة ' + r.entry + '. رابط دعوتك: ' + base + 'invite.html?t=' + r.id
         : 'السلام عليكم، معك مسؤول التسجيل في الملتقى الشتوي ٢٠٢٧. وصلنا تسجيلك باسم «' + r.name + '» ونحتاج نتأكد من إيصال التحويل معك.');
       a.appendChild(wa); c.appendChild(a); box.appendChild(c);
     });
