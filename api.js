@@ -50,7 +50,8 @@ var API = (function () {
       case 'register': {
         if (!WR.registrationOpen()) return Promise.resolve({ ok: false, error: 'انتهى التسجيل' });
         var phone = WR.normalizePhone(p.phone), price = WR.priceFor();
-        if (!p.name || !phone || !p.clean || !p.file) return Promise.resolve({ ok: false, error: 'أكمل الحقول' });
+        var cleanDate = WR.parseCleanDate(p.clean);
+        if (!p.name || !phone || !cleanDate || !p.file) return Promise.resolve({ ok: false, error: 'أكمل الحقول' });
         var text = '';
         return ocrInBrowser(p.file).catch(function () { return ''; }).then(function (t) {
           text = t; return sha256(b64ToBuf(p.file.data));
@@ -62,7 +63,7 @@ var API = (function () {
           if (same) notes.push('الرقم نفسه مسجّل ' + same + ' مرة قبل هذا');
           var ok = check.ok;
           if (ok && dup) { ok = false; notes.push('الإيصال نفسه مرفوع في تسجيل سابق' + (dup.entry ? ' (' + dup.entry + ')' : '')); }
-          var row = { id: token(), time: Date.now(), name: p.name, phone: phone, clean: p.clean, price: price,
+          var row = { id: token(), time: Date.now(), name: p.name, phone: phone, clean: cleanDate, price: price,
             status: ok ? 'مقبول' : 'بانتظار التحقق', entry: ok ? WR.formatEntry(++db.seq) : '', hash: hash,
             check: check.suspect ? 'غير مطابق — ' + check.by : check.ok ? 'مطابق — ' + check.by + ' + المبلغ ' + price
               : check.accountOk ? 'الحساب مطابق (' + check.by + ') لكن المبلغ ' + price + ' لم يظهر' : check.amountOk ? 'المبلغ ظهر لكن لم يظهر حساب اللجنة' : 'غير مطابق',

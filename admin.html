@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>مسؤول التسجيل — الملتقى الشتوي ٢٠٢٧</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <style>
   .adm { max-width: 900px; margin: 0 auto; padding: 18px 16px 40px; }
   .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
@@ -43,8 +43,8 @@
   <p class="note">الصفّ الكامل (مع رابط الإيصال ونص القراءة الآلية) موجود في جدول قوقل.</p>
 </main>
 <script src="config.js?v=2"></script>
-<script src="shared.js?v=3"></script>
-<script src="api.js?v=2"></script>
+<script src="shared.js?v=4"></script>
+<script src="api.js?v=3"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -62,7 +62,7 @@
       h.appendChild(el('b', '', r.name));
       h.appendChild(el('span', 'tag ' + (r.status === 'مقبول' ? 't-ok' : r.status === 'ملغاة' ? 't-can' : 't-pend'), r.status + (r.entry ? ' • ' + r.entry : '')));
       c.appendChild(h);
-      c.appendChild(el('div', 'm', 'الجوال 0' + String(r.phone).slice(3) + ' • الامتناع: ' + r.clean + ' • المبلغ ' + r.price + ' • ' + r.time));
+      c.appendChild(el('div', 'm', 'الجوال 0' + String(r.phone).slice(3) + ' • الامتناع: ' + WR.cleanText(r.clean) + (/^\d{4}-\d{2}-\d{2}$/.test(r.clean) ? ' (منذ ' + r.clean + ')' : '') + ' • المبلغ ' + r.price + ' • ' + r.time));
       c.appendChild(el('div', 'm', 'الفحص الآلي: ' + r.check + (r.notes ? ' • ' + r.notes : '') + (r.checkin ? ' • دخل ' + r.checkin : '')));
       var a = el('div', 'acts');
       if (r.receipt) { var rc = el('a', '', 'فتح الإيصال'); rc.href = r.receipt; rc.target = '_blank'; a.appendChild(rc); }

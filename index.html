@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0b1330">
 <title>التسجيل — الملتقى الشتوي ٢٠٢٧ | المنطقة الوسطى</title>
 <link rel="preload" href="fonts/Alexandria-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="demoBar" class="demo-bar hidden">وضع تجريبي: البيانات تُحفظ في هذا الجهاز فقط، لا تُرسل لأحد. لا تستخدمه للتسجيل الحقيقي.</div>
@@ -43,10 +43,16 @@
       <label class="f">الاسم كما تريده أن يظهر على الدعوة
         <input type="text" id="name" name="name" maxlength="60" autocomplete="name" required>
       </label>
-      <label class="f">مدة الامتناع
-        <small>مثال: سنة و٣ أشهر</small>
-        <input type="text" id="clean" name="clean" maxlength="40" required>
-      </label>
+      <div class="f" role="group" aria-labelledby="cleanLbl">
+        <span id="cleanLbl">تاريخ الامتناع</span>
+        <small>اليوم الذي بدأ فيه امتناعك (بالتاريخ الميلادي). نحسب مدة امتناعك تلقائيًا.</small>
+        <div class="dsel">
+          <select id="cDay" aria-label="يوم الامتناع" required><option value="">اليوم</option></select>
+          <select id="cMon" aria-label="شهر الامتناع" required><option value="">الشهر</option></select>
+          <select id="cYear" aria-label="سنة الامتناع" required><option value="">السنة</option></select>
+        </div>
+        <small id="cleanOut" class="dur" aria-live="polite"></small>
+      </div>
       <label class="f">رقم الجوال
         <input type="tel" id="phone" name="phone" inputmode="tel" placeholder="05XXXXXXXX" autocomplete="tel" required>
       </label>
@@ -80,8 +86,8 @@
   </p>
 </main>
 <script src="config.js?v=2"></script>
-<script src="shared.js?v=3"></script>
-<script src="api.js?v=2"></script>
+<script src="shared.js?v=4"></script>
+<script src="api.js?v=3"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -125,10 +131,31 @@
     });
   }
 
+  // abstinence date: three lists (day / month / year), Gregorian; duration shown live
+  (function () {
+    var MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    var ar = function (n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); };
+    var add = function (sel, v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
+    for (var d = 1; d <= 31; d++) add($('cDay'), d, ar(d));
+    MON.forEach(function (m, i) { add($('cMon'), i + 1, ar(i + 1) + ' — ' + m); });
+    for (var y = +WR.riyadhDate().slice(0, 4); y >= 1950; y--) add($('cYear'), y, ar(y));
+    ['cDay', 'cMon', 'cYear'].forEach(function (id) { $(id).addEventListener('change', showDur); });
+  })();
+  function cleanValue() {
+    var y = $('cYear').value, m = $('cMon').value, d = $('cDay').value;
+    if (!y || !m || !d) return '';
+    return WR.parseCleanDate(y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2));
+  }
+  function showDur() {
+    var v = cleanValue(), out = $('cleanOut'), all = $('cYear').value && $('cMon').value && $('cDay').value;
+    out.classList.toggle('bad', !!(all && !v));
+    out.textContent = v ? 'مدة امتناعك يوم الملتقى (٢٨ يناير ٢٠٢٧): ' + WR.cleanDurationAr(v) : all ? 'التاريخ غير صحيح أو في المستقبل' : '';
+  }
+
   $('regForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    var name = $('name').value.trim(), clean = $('clean').value.trim(), phone = WR.normalizePhone($('phone').value);
-    var err = !name ? 'اكتب الاسم كما تريده على الدعوة' : !clean ? 'اكتب مدة الامتناع' : !phone ? 'رقم الجوال غير صحيح (مثال: 0551234567)'
+    var name = $('name').value.trim(), clean = cleanValue(), phone = WR.normalizePhone($('phone').value);
+    var err = !name ? 'اكتب الاسم كما تريده على الدعوة' : !clean ? ($('cYear').value && $('cMon').value && $('cDay').value ? 'تاريخ الامتناع غير صحيح (لا يكون في المستقبل)' : 'اختر تاريخ الامتناع: اليوم والشهر والسنة') : !phone ? 'رقم الجوال غير صحيح (مثال: 0551234567)'
       : !file ? 'ارفع صورة إيصال التحويل' : file.size > 10 * 1024 * 1024 ? 'حجم الملف كبير، الحد ١٠ ميجابايت' : '';
     $('err').textContent = err;
     if (err) return;

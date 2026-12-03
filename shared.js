@@ -10,7 +10,7 @@ var WR = (function () {
   var IBAN_TAIL = '3322000';                   // last 7 digits: enough together with "SA53" when the middle is masked
   var BARQ = '549998390';                      // Barq / stc bank mobile without 0 / 966
   // Words that appear on the registration page itself but never on a bank receipt.
-  var PAGE_MARKERS = ['مسؤول التسجيل', 'نتعافى', 'مدة الامتناع', 'نسخ الآيبان', 'WR27'];
+  var PAGE_MARKERS = ['مسؤول التسجيل', 'نتعافى', 'مدة الامتناع', 'تاريخ الامتناع', 'نسخ الآيبان', 'WR27'];
 
   var EVENT = {
     nameAr: 'الملتقى الشتوي ٢٠٢٧ — المنطقة الوسطى',
@@ -21,6 +21,8 @@ var WR = (function () {
     openFrom: '2026-12-04',     // first day of registration (Friday), inclusive, Riyadh date
     openNow: true,              // his order 2026-11-30: open from now for his own trials; set false to restore the 4 Dec start (openFrom stays)
     lastDay: '2027-01-29',
+    cleanAsOf: '2027-01-28',    // abstinence duration is counted up to this day (first day of the retreat). Change here only.
+    cleanEarliest: '1950-01-01',
     prefix: 'WR27-'
   };
 
@@ -173,6 +175,46 @@ var WR = (function () {
     return (EVENT.openNow || d >= EVENT.openFrom) && d <= EVENT.lastDay;
   }
 
+  // ---------------------------------------------------------------- abstinence date -> duration
+  /** "2020-05-01" (or Arabic digits, or y-m-d parts) -> "2020-05-01" if a real past date, else ''. Not after today (Riyadh). */
+  function parseCleanDate(s, now) {
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(toLatinDigits(s).trim());
+    if (!m) return '';
+    var y = +m[1], mo = +m[2], d = +m[3];
+    var dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return '';   // 31 Feb etc.
+    var iso = dt.toISOString().slice(0, 10);
+    if (iso < EVENT.cleanEarliest || iso > riyadhDate(now)) return '';
+    return iso;
+  }
+  /** Whole years, months, days from the clean date to EVENT.cleanAsOf (or asOf). */
+  function cleanParts(iso, asOf) {
+    var a = iso.split('-').map(Number), b = (asOf || EVENT.cleanAsOf).split('-').map(Number);
+    var y = b[0] - a[0], m = b[1] - a[1], d = b[2] - a[2];
+    if (d < 0) { m--; d += new Date(Date.UTC(b[0], b[1] - 1, 0)).getUTCDate(); }   // days of the month before asOf's month
+    if (m < 0) { y--; m += 12; }
+    if (y < 0) return { y: 0, m: 0, d: 0 };
+    return { y: y, m: m, d: d };
+  }
+  function arNum(n) { return String(n).replace(/\d/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'[c]; }); }
+  function unit(n, one, two, few, many) {
+    if (n === 1) return one; if (n === 2) return two;
+    return arNum(n) + ' ' + (n <= 10 ? few : many);
+  }
+  /** "٣ سنوات و٤ أشهر و١٢ يومًا" */
+  function cleanDurationAr(iso, asOf) {
+    var p = cleanParts(iso, asOf), out = [];
+    if (p.y) out.push(unit(p.y, 'سنة', 'سنتان', 'سنوات', 'سنة'));
+    if (p.m) out.push(unit(p.m, 'شهر', 'شهران', 'أشهر', 'شهرًا'));
+    if (p.d) out.push(unit(p.d, 'يوم', 'يومان', 'أيام', 'يومًا'));
+    return out.length ? out.join(' و') : 'أقل من يوم';
+  }
+  /** What to show for a stored value: a date -> its duration; old free text (before 3 Dec 2026) -> as it was. */
+  function cleanText(v) {
+    var iso = /^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim()) ? String(v).trim() : '';
+    return iso ? cleanDurationAr(iso) : String(v == null ? '' : v);
+  }
+
   function formatEntry(n) {
     var s = String(n);
     while (s.length < 4) s = '0' + s;
@@ -200,7 +242,7 @@ var WR = (function () {
     toLatinDigits: toLatinDigits, compact: compact, matchReceipt: matchReceipt, amountsIn: amountsIn, holderSeen: holderSeen,
     normalizePhone: normalizePhone, riyadhDate: riyadhDate, priceFor: priceFor,
     registrationOpen: registrationOpen, registrationNotYet: registrationNotYet, formatEntry: formatEntry, parseEntryCode: parseEntryCode,
-    waLink: waLink
+    waLink: waLink, riyadhDate: riyadhDate, parseCleanDate: parseCleanDate, cleanParts: cleanParts, cleanDurationAr: cleanDurationAr, cleanText: cleanText
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = WR;
