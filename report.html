@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1330">
+<title>التقرير المالي — الملتقى الشتوي ٢٠٢٧</title>
+<link rel="stylesheet" href="style.css?v=3">
+<style>
+  .rep { max-width: 760px; margin: 0 auto; padding: 18px 16px 48px; }
+  .rep h1 { margin: 0; font-size: 1.2rem; color: var(--gold); font-weight: 600; }
+  .sub { color: var(--mute); font-size: .82rem; margin: 2px 0 0; }
+  .kpis { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .kpi { background: rgba(18,29,69,.8); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .kpi small { display: block; color: var(--mute); font-size: .78rem; }
+  .kpi b { display: block; font-size: 1.6rem; color: var(--sand); font-weight: 700; line-height: 1.35; }
+  .kpi.main b { color: var(--gold); }
+  .kpi b span { font-size: .85rem; font-weight: 500; color: var(--mute); }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: start; padding: 9px 4px; border-top: 1px solid rgba(255,255,255,.07); vertical-align: top; }
+  th { color: var(--mute); font-weight: 500; font-size: .78rem; border-top: 0; }
+  td.n { text-align: end; white-space: nowrap; font-feature-settings: 'tnum'; color: var(--sand); }
+  th.n { text-align: end; }
+  tr.sub td { color: var(--mute); font-size: .85rem; padding-top: 4px; padding-bottom: 4px; border-top: 0; }
+  tr.sub td:first-child { padding-inline-start: 18px; }
+  tr.total td { font-weight: 700; color: var(--gold2); }
+  .clean-big { font-size: 1.35rem; color: var(--gold); font-weight: 700; margin: 4px 0; }
+  .missing { margin: 10px 0 0; padding: 0; list-style: none; }
+  .missing li { padding: 7px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: .9rem; }
+  .missing li small { color: var(--mute); }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .acts button { font: inherit; font-size: .85rem; padding: 7px 14px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--gold2); cursor: pointer; }
+  .login { max-width: 380px; margin: 60px auto; }
+  @media (max-width: 520px) { .kpis { grid-template-columns: 1fr 1fr; } .kpi.main { grid-column: 1 / -1; } }
+  @media print {
+    body { background: #fff; color: #111; }
+    .card, .kpi { background: #fff; border-color: #bbb; }
+    .card h2, .rep h1, .kpi.main b, .clean-big { color: #7a5a12; }
+    .kpi b, td.n, tr.total td { color: #111; }
+    .acts, .demo-bar { display: none !important; }
+    .sub, th, tr.sub td, .note, .missing li small, .kpi small { color: #555; }
+  }
+</style>
+</head>
+<body>
+<div id="demoBar" class="demo-bar hidden">وضع تجريبي: يقرأ التسجيلات المحفوظة في هذا المتصفح فقط.</div>
+
+<form class="login card" id="loginView">
+  <h2>التقرير المالي — الملتقى الشتوي</h2>
+  <p class="lead">هذه الصفحة برمز خاص بها، غير رمز البوابة ورمز مسؤول التسجيل.</p>
+  <input type="password" id="pin" inputmode="numeric" autocomplete="off" aria-label="رمز التقرير المالي">
+  <p class="err" id="loginErr" role="alert"></p>
+  <button class="btn" type="submit">عرض التقرير</button>
+</form>
+
+<main class="rep hidden" id="repView">
+  <h1>التقرير المالي — الملتقى الشتوي ٢٠٢٧</h1>
+  <p class="sub" id="at"></p>
+
+  <section class="kpis" aria-label="الملخص">
+    <div class="kpi main"><small>مجموع الإيرادات</small><b><bdi id="kRev">٠</bdi> <span>ريال</span></b></div>
+    <div class="kpi"><small>المسجّلون (دعوات مؤكدة)</small><b id="kReg">٠</b></div>
+    <div class="kpi"><small>الحضور</small><b id="kIn">٠</b></div>
+  </section>
+
+  <section class="card">
+    <h2>تفصيل المدفوعات</h2>
+    <p class="lead">كل شخص يُقارن بالمبلغ المطلوب منه: ٣٠٠ لمن سجّل حتى ١٠ يناير ٢٠٢٧، و٣٥٠ بعده وعند الباب.</p>
+    <table><thead><tr><th>الفئة</th><th class="n">العدد</th><th class="n">المبلغ</th></tr></thead><tbody id="tPay"></tbody></table>
+  </section>
+
+  <section class="card">
+    <h2>حسب طريقة الدفع</h2>
+    <table><thead><tr><th>الطريقة</th><th class="n">العدد</th><th class="n">المبلغ</th></tr></thead><tbody id="tMethod"></tbody></table>
+  </section>
+
+  <section class="card">
+    <h2>خارج الإيرادات</h2>
+    <table><tbody id="tOut"></tbody></table>
+  </section>
+
+  <section class="card">
+    <h2>مجموع مدة امتناع الحاضرين</h2>
+    <p class="clean-big" id="cTotal"></p>
+    <p class="note" id="cNote"></p>
+    <div id="cMissWrap" class="hidden">
+      <p class="note" style="margin-top:12px;color:var(--sand)">حاضرون لم يدخل تاريخ امتناعهم في المجموع (سجّلوا بالنص القديم قبل ٣ ديسمبر أو بدون تاريخ). أضف مدتهم يدويًا:</p>
+      <ul class="missing" id="cMiss"></ul>
+    </div>
+  </section>
+
+  <p class="note" id="foot"></p>
+  <div class="acts">
+    <button type="button" id="refresh">تحديث</button>
+    <button type="button" id="print">طباعة / حفظ PDF</button>
+    <button type="button" id="logout">خروج</button>
+  </div>
+</main>
+
+<script src="config.js?v=2"></script>
+<script src="shared.js?v=5"></script>
+<script src="api.js?v=4"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  if (API.DEMO) $('demoBar').classList.remove('hidden');
+  var KEY = 'wr27_report', pin = sessionStorage.getItem(KEY) || '';
+  var n = function (v) { return Number(v || 0).toLocaleString('ar-SA', { maximumFractionDigits: 0 }); };
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function tr(body, label, count, sum, cls) {
+    var r = el('tr', cls || ''); r.appendChild(el('td', '', label));
+    r.appendChild(el('td', 'n', count == null ? '' : n(count)));
+    r.appendChild(el('td', 'n', sum == null ? '' : n(sum) + ' ريال'));
+    body.appendChild(r);
+  }
+
+  function show(r, at) {
+    var R = r;
+    $('at').textContent = 'محسوب الآن من جدول التسجيلات' + (at ? ' — ' + at : '');
+    $('kRev').textContent = n(R.revenue); $('kReg').textContent = n(R.registered); $('kIn').textContent = n(R.attended);
+
+    var p = $('tPay'); p.innerHTML = '';
+    tr(p, 'دفع ٣٥٠ (السعر كاملًا)', R.full.count, R.full.sum);
+    tr(p, 'دفع ٣٠٠ بالسعر المبكر (سجّل حتى ١٠ يناير)', R.early.count, R.early.sum);
+    if (R.exactOther.count) tr(p, 'دفع المبلغ المطلوب (سعر آخر)', R.exactOther.count, R.exactOther.sum);
+    tr(p, 'دفع أقل من المطلوب منه', R.less.count, R.less.sum);
+    R.less.byAmount.forEach(function (x) { tr(p, (x.amount === 0 ? 'دفع صفرًا (دخل بدون دفع)' : 'دفع ' + n(x.amount) + ' ريال'), x.count, x.sum, 'sub'); });
+    if (R.more.count) {
+      tr(p, 'دفع أكثر من المطلوب منه', R.more.count, R.more.sum);
+      R.more.byAmount.forEach(function (x) { tr(p, 'دفع ' + n(x.amount) + ' ريال', x.count, x.sum, 'sub'); });
+    }
+    tr(p, 'المجموع', R.registered, R.revenue, 'total');
+
+    var m = $('tMethod'); m.innerHTML = '';
+    var keys = Object.keys(R.byMethod);
+    if (!keys.length) tr(m, 'لا توجد مدفوعات بعد', null, null);
+    keys.forEach(function (k) { tr(m, k, R.byMethod[k].count, R.byMethod[k].sum); });
+
+    var o = $('tOut'); o.innerHTML = '';
+    tr(o, 'إيصالات عبر الموقع بانتظار تحقق مسؤول التسجيل (غير محسوبة حتى تُعتمد) — مبالغها المطلوبة', R.pending.count, R.pending.sum);
+    tr(o, 'تسجيلات ملغاة (غير محسوبة) — ما سُجّل لها من مبالغ', R.cancelled.count, R.cancelled.sum);
+
+    var c = R.clean;
+    $('cTotal').textContent = c.counted ? c.text : 'لا يوجد حاضرون بتاريخ امتناع بعد';
+    $('cNote').textContent = 'للحاضرين فقط (' + n(c.counted) + ' من ' + n(R.attended) + ' حاضرًا)، محسوبة حتى ٢٨ يناير ٢٠٢٧. جُمعت السنوات والأشهر والأيام لكل شخص، ثم كل ٣٠ يومًا = شهر وكل ١٢ شهرًا = سنة.' +
+      (c.days ? ' بالأيام: ' + n(c.days) + ' يومًا.' : '');
+    var ul = $('cMiss'); ul.innerHTML = '';
+    c.missing.forEach(function (x) {
+      var li = el('li'); li.appendChild(document.createTextNode((x.entry ? x.entry + ' — ' : '') + x.name + ' '));
+      li.appendChild(el('small', '', x.text ? '(كتب: ' + x.text + ')' : '(بدون تاريخ)')); ul.appendChild(li);
+    });
+    $('cMissWrap').classList.toggle('hidden', !c.missing.length);
+
+    var f = [];
+    if (R.assumedPaid) f.push(n(R.assumedPaid) + ' من المسجّلين لم يُسجَّل لهم مبلغ مدفوع (تسجيلات قبل هذا التحديث)، فحُسب لكل منهم المبلغ المطلوب منه؛ إيصالاتهم طابقت المبلغ أو اعتمدها مسؤول التسجيل.');
+    if (R.door) f.push('منهم ' + n(R.door) + ' سُجّلوا عند الباب.');
+    if (R.tests) f.push('استُبعدت ' + n(R.tests) + ' تسجيلات تجريبية.');
+    $('foot').textContent = f.join(' ');
+  }
+
+  function load() {
+    return API.call('report', { pin: pin }).then(function (r) {
+      if (!r || !r.ok) {
+        if (r && r.auth === false) { sessionStorage.removeItem(KEY); pin = ''; $('repView').classList.add('hidden'); $('loginView').classList.remove('hidden'); }
+        $('loginErr').textContent = (r && r.error) || 'تعذّر تحميل التقرير'; return false;
+      }
+      $('loginView').classList.add('hidden'); $('repView').classList.remove('hidden');
+      show(r.report, r.at); return true;
+    });
+  }
+  $('loginView').addEventListener('submit', function (e) {
+    e.preventDefault(); pin = $('pin').value.trim(); if (!pin) return;
+    load().then(function (ok) { if (ok) sessionStorage.setItem(KEY, pin); $('pin').value = ''; });
+  });
+  $('refresh').onclick = function () { $('refresh').disabled = true; load().then(function () { $('refresh').disabled = false; }); };
+  $('print').onclick = function () { window.print(); };
+  $('logout').onclick = function () { sessionStorage.removeItem(KEY); location.reload(); };
+  if (pin) load(); else $('pin').focus();
+})();
+</script>
+</body>
+</html>

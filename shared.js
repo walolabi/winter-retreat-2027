@@ -201,14 +201,15 @@ var WR = (function () {
     if (n === 1) return one; if (n === 2) return two;
     return arNum(n) + ' ' + (n <= 10 ? few : many);
   }
-  /** "٣ سنوات و٤ أشهر و١٢ يومًا" */
-  function cleanDurationAr(iso, asOf) {
-    var p = cleanParts(iso, asOf), out = [];
+  /** {y,m,d} -> "٣ سنوات و٤ أشهر و١٢ يومًا" */
+  function partsAr(p) {
+    var out = [];
     if (p.y) out.push(unit(p.y, 'سنة', 'سنتان', 'سنوات', 'سنة'));
     if (p.m) out.push(unit(p.m, 'شهر', 'شهران', 'أشهر', 'شهرًا'));
     if (p.d) out.push(unit(p.d, 'يوم', 'يومان', 'أيام', 'يومًا'));
     return out.length ? out.join(' و') : 'أقل من يوم';
   }
+  function cleanDurationAr(iso, asOf) { return partsAr(cleanParts(iso, asOf)); }
   /** What to show for a stored value: a date -> its duration; old free text (before 3 Dec 2026) -> as it was. */
   function cleanText(v) {
     var iso = /^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim()) ? String(v).trim() : '';
@@ -237,12 +238,100 @@ var WR = (function () {
     return 'https://wa.me/' + phone9665 + (text ? '?text=' + encodeURIComponent(text) : '');
   }
 
+  // ---------------------------------------------------------------- money (phase 2, 2026-12-07)
+  var METHOD = { TRANSFER: 'تحويل', CASH: 'نقدًا' };
+  var SOURCE = { WEB: 'الموقع', DOOR: 'عند الباب' };
+
+  /** Amount typed by the officer: whole riyals 0..100000 (Arabic digits ok, "300.00" ok). Else null. Zero is allowed. */
+  function parseAmount(s) {
+    var t = toLatinDigits(s).replace(/٫/g, '.').replace(/[\s,٬]/g, '').replace(/(ريال|ر\.?س|SAR)$/i, '');
+    var m = /^(\d{1,6})(?:\.0{1,2})?$/.exec(t);
+    if (!m) return null;
+    var n = Number(m[1]);
+    return n <= 100000 ? n : null;
+  }
+  function normMethod(s) {
+    s = String(s || '').trim();
+    if (/نقد|كاش|cash/i.test(s)) return METHOD.CASH;
+    if (/تحويل|transfer|برق|stc/i.test(s)) return METHOD.TRANSFER;
+    return '';
+  }
+
+  /** Finance report (same code in the browser demo and in Apps Script).
+   *  rows: [{name, entry, status:'ok'|'pending'|'cancelled', due, paid (number, or null = not recorded),
+   *          method, door (bool), checkin (bool), clean (stored value), test (bool)}]
+   *  Rules (his order 2026-12-03):
+   *  - revenue = paid amounts of CONFIRMED rows only. Pending online receipts are NOT revenue (shown apart).
+   *    Cancelled rows are not revenue (shown apart).
+   *  - paid not recorded (older rows) -> counted as the amount due, and the number of such rows is reported.
+   *  - categories by comparing paid with the amount due of THAT person (300 if registered by 10 Jan, else 350).
+   *  - total abstinence of ATTENDEES only, as of EVENT.cleanAsOf; rows without a date are listed by name. */
+  function financeReport(rows, asOf) {
+    asOf = asOf || EVENT.cleanAsOf;
+    var R = {
+      asOf: asOf, registered: 0, attended: 0, door: 0, revenue: 0, assumedPaid: 0,
+      byMethod: {}, full: { count: 0, sum: 0 }, early: { count: 0, sum: 0 }, exactOther: { count: 0, sum: 0 },
+      less: { count: 0, sum: 0, byAmount: [] }, more: { count: 0, sum: 0, byAmount: [] },
+      pending: { count: 0, sum: 0 }, cancelled: { count: 0, sum: 0 }, tests: 0,
+      clean: { y: 0, m: 0, d: 0, text: '', counted: 0, days: 0, missing: [] }
+    };
+    var lessMap = {}, moreMap = {};
+    function bump(map, a) { map[a] = (map[a] || 0) + 1; }
+    function list(map) {
+      return Object.keys(map).map(Number).sort(function (a, b) { return a - b; })
+        .map(function (a) { return { amount: a, count: map[a], sum: a * map[a] }; });
+    }
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r.test) { R.tests++; continue; }
+      var due = Number(r.due) || EVENT.latePrice;
+      var hasPaid = r.paid !== null && r.paid !== undefined && r.paid !== '' && !isNaN(Number(r.paid));
+      var paid = hasPaid ? Number(r.paid) : due;
+      if (r.status === 'pending') { R.pending.count++; R.pending.sum += due; continue; }
+      if (r.status === 'cancelled') { R.cancelled.count++; R.cancelled.sum += hasPaid ? paid : 0; continue; }
+      if (r.status !== 'ok') continue;
+      R.registered++;
+      if (r.door) R.door++;
+      if (!hasPaid) R.assumedPaid++;
+      R.revenue += paid;
+      var mth = normMethod(r.method) || (r.door ? 'غير محدد' : METHOD.TRANSFER);
+      var bm = R.byMethod[mth] || (R.byMethod[mth] = { count: 0, sum: 0 });
+      bm.count++; bm.sum += paid;
+      if (paid === due) {
+        var b = due === EVENT.latePrice ? R.full : due === EVENT.earlyPrice ? R.early : R.exactOther;
+        b.count++; b.sum += paid;
+      } else if (paid < due) { R.less.count++; R.less.sum += paid; bump(lessMap, paid); }
+      else { R.more.count++; R.more.sum += paid; bump(moreMap, paid); }
+      if (r.checkin) {
+        R.attended++;
+        var v = String(r.clean == null ? '' : r.clean).trim();
+        var iso = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
+        if (iso) {
+          var p = cleanParts(iso, asOf);
+          R.clean.y += p.y; R.clean.m += p.m; R.clean.d += p.d; R.clean.counted++;
+          var dd = Math.round((Date.UTC(+asOf.slice(0, 4), +asOf.slice(5, 7) - 1, +asOf.slice(8, 10)) -
+                               Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))) / 864e5);
+          if (dd > 0) R.clean.days += dd;
+        } else {
+          R.clean.missing.push({ entry: r.entry || '', name: r.name || '', text: v });
+        }
+      }
+    }
+    // carry: 30 days -> 1 month, 12 months -> 1 year (stated on the report)
+    R.clean.m += Math.floor(R.clean.d / 30); R.clean.d = R.clean.d % 30;
+    R.clean.y += Math.floor(R.clean.m / 12); R.clean.m = R.clean.m % 12;
+    R.clean.text = R.clean.counted ? partsAr(R.clean) : '';
+    R.less.byAmount = list(lessMap); R.more.byAmount = list(moreMap);
+    return R;
+  }
+
   return {
     IBAN: IBAN, BARQ_DISPLAY: '+966 54 999 8390', OFFICER: '966550900243', EVENT: EVENT,
     toLatinDigits: toLatinDigits, compact: compact, matchReceipt: matchReceipt, amountsIn: amountsIn, holderSeen: holderSeen,
     normalizePhone: normalizePhone, riyadhDate: riyadhDate, priceFor: priceFor,
     registrationOpen: registrationOpen, registrationNotYet: registrationNotYet, formatEntry: formatEntry, parseEntryCode: parseEntryCode,
-    waLink: waLink, riyadhDate: riyadhDate, parseCleanDate: parseCleanDate, cleanParts: cleanParts, cleanDurationAr: cleanDurationAr, cleanText: cleanText
+    waLink: waLink, riyadhDate: riyadhDate, parseCleanDate: parseCleanDate, cleanParts: cleanParts, cleanDurationAr: cleanDurationAr, cleanText: cleanText,
+    partsAr: partsAr, arNum: arNum, METHOD: METHOD, SOURCE: SOURCE, parseAmount: parseAmount, normMethod: normMethod, financeReport: financeReport
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = WR;

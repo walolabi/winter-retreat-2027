@@ -21,6 +21,24 @@
   .reg .acts a, .reg .acts button { font: inherit; font-size: .8rem; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--gold2); cursor: pointer; text-decoration: none; }
   .reg .acts .pri { background: var(--gold); color: #1c1606; border-color: var(--gold); }
   .login { max-width: 380px; margin: 60px auto; }
+  .t-door { background: #22406e; }
+  .money { color: var(--sand); font-size: .85rem; margin-top: 4px; }
+  .money b { color: var(--gold2); font-weight: 600; }
+  .money .short { color: #ffb4b6; }
+  .edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08); }
+  .edit input { width: 8em; margin: 0; padding: 8px 10px; }
+  .edit select, #wForm select { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: #0a1129; color: var(--sand); font: inherit; }
+  .topbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .topbar .btn { width: auto; margin: 0; padding: 10px 18px; font-size: .95rem; }
+  #wForm { margin-top: 12px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .seg label { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; color: var(--sand); }
+  .seg input { accent-color: var(--gold); }
+  .seg label:has(input:checked) { background: rgba(226,176,79,.16); border-color: var(--gold); }
+  .chk { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--sand); font-size: .92rem; }
+  .chk input { width: 20px; height: 20px; accent-color: var(--gold); }
+  #amount { direction: ltr; text-align: right; }
+  .okmsg { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #0f5132; border: 1px solid var(--ok); color: #fff; }
 </style>
 </head>
 <body>
@@ -35,16 +53,54 @@
 <main class="adm hidden" id="admView">
   <h1 style="margin:0;font-size:1.2rem;color:var(--gold);font-weight:600">التسجيلات — الملتقى الشتوي ٢٠٢٧</h1>
   <p class="note" id="sum"></p>
+  <div class="topbar">
+    <button class="btn" type="button" id="wOpen">+ تسجيل شخص عند الباب</button>
+  </div>
+  <form class="card hidden" id="wForm" novalidate>
+    <h2>تسجيل عند الباب</h2>
+    <p class="lead">لمن لم يسجّل من قبل. لا يحتاج إيصالًا: اكتب المبلغ الذي دفعه فعلًا (صفر مسموح). المبلغ المستحق اليوم <b id="wPrice">٣٥٠</b> ريال.</p>
+    <label class="f">الاسم كما يظهر على الدعوة
+      <input type="text" id="wName" maxlength="60" autocomplete="off" required>
+    </label>
+    <div class="f" role="group" aria-labelledby="wCleanLbl">
+      <span id="wCleanLbl">تاريخ الامتناع</span>
+      <div class="dsel">
+        <select id="cDay" aria-label="يوم الامتناع" required><option value="">اليوم</option></select>
+        <select id="cMon" aria-label="شهر الامتناع" required><option value="">الشهر</option></select>
+        <select id="cYear" aria-label="سنة الامتناع" required><option value="">السنة</option></select>
+      </div>
+      <small id="cleanOut" class="dur" aria-live="polite"></small>
+    </div>
+    <label class="f">رقم الجوال
+      <input type="tel" id="wPhone" inputmode="tel" placeholder="05XXXXXXXX" autocomplete="off" required>
+    </label>
+    <div class="f" role="radiogroup" aria-labelledby="wMethodLbl">
+      <span id="wMethodLbl">طريقة الدفع</span>
+      <div class="seg">
+        <label><input type="radio" name="wMethod" value="نقدًا"> نقدًا</label>
+        <label><input type="radio" name="wMethod" value="تحويل"> تحويل</label>
+      </div>
+    </div>
+    <label class="f">المبلغ المدفوع (ريال)
+      <small>أي مبلغ، بدون حد أدنى. إذا دخل بدون دفع اكتب صفرًا: <span class="ltr">0</span></small>
+      <input type="text" id="amount" inputmode="numeric" autocomplete="off" required>
+    </label>
+    <label class="chk"><input type="checkbox" id="wIn" checked> دخل الآن (يُؤشَّر في قائمة الدخول)</label>
+    <p class="err" id="wErr" role="alert"></p>
+    <button class="btn" type="submit" id="wSend">حفظ وإصدار رقم الدعوة</button>
+    <button class="btn ghost" type="button" id="wClose">إغلاق</button>
+    <div id="wDone" class="okmsg hidden" role="status"></div>
+  </form>
   <div class="tabs" id="tabs">
-    <button data-f="بانتظار التحقق" class="on">قيد التحقق</button><button data-f="مقبول">مقبولة</button><button data-f="ملغاة">ملغاة</button><button data-f="">الكل</button>
+    <button data-f="بانتظار التحقق" class="on">قيد التحقق</button><button data-f="مقبول">مقبولة</button><button data-f="door">عند الباب</button><button data-f="ملغاة">ملغاة</button><button data-f="">الكل</button>
   </div>
   <input type="text" id="q" placeholder="بحث بالاسم أو الجوال أو رقم الدعوة" aria-label="بحث">
   <div id="list" style="margin-top:12px"></div>
-  <p class="note">الصفّ الكامل (مع رابط الإيصال ونص القراءة الآلية) موجود في جدول قوقل.</p>
+  <p class="note">الصفّ الكامل (مع رابط الإيصال ونص القراءة الآلية) موجود في جدول قوقل. التقرير المالي في <a href="report.html">صفحة منفصلة</a> برمز خاص بها.</p>
 </main>
 <script src="config.js?v=2"></script>
-<script src="shared.js?v=4"></script>
-<script src="api.js?v=3"></script>
+<script src="shared.js?v=5"></script>
+<script src="api.js?v=4"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -57,13 +113,23 @@
     rows = r.rows; $('sum').textContent = 'مؤكدة ' + r.stats.total + ' • قيد التحقق ' + r.stats.pending + ' • دخلوا ' + r.stats.inside; render(); }); }
   function render() {
     var q = WR.toLatinDigits($('q').value.trim()), box = $('list'); box.innerHTML = '';
-    rows.slice().reverse().filter(function (r) { return (!filter || r.status === filter) && (!q || (r.name + ' ' + r.phone + ' ' + r.entry).indexOf(q) >= 0); }).forEach(function (r) {
+    rows.slice().reverse().filter(function (r) { return (!filter || (filter === 'door' ? r.source === WR.SOURCE.DOOR : r.status === filter)) && (!q || (r.name + ' ' + r.phone + ' ' + r.entry).indexOf(q) >= 0); }).forEach(function (r) {
       var c = el('div', 'reg'), h = el('div', 'h');
       h.appendChild(el('b', '', r.name));
-      h.appendChild(el('span', 'tag ' + (r.status === 'مقبول' ? 't-ok' : r.status === 'ملغاة' ? 't-can' : 't-pend'), r.status + (r.entry ? ' • ' + r.entry : '')));
+      var tags = el('span', '');
+      if (r.source === WR.SOURCE.DOOR) tags.appendChild(el('span', 'tag t-door', 'عند الباب'));
+      tags.appendChild(el('span', 'tag ' + (r.status === 'مقبول' ? 't-ok' : r.status === 'ملغاة' ? 't-can' : 't-pend'), r.status + (r.entry ? ' • ' + r.entry : '')));
+      tags.style.display = 'flex'; tags.style.gap = '6px'; tags.style.flexWrap = 'wrap';
+      h.appendChild(tags);
       c.appendChild(h);
-      c.appendChild(el('div', 'm', 'الجوال 0' + String(r.phone).slice(3) + ' • الامتناع: ' + WR.cleanText(r.clean) + (/^\d{4}-\d{2}-\d{2}$/.test(r.clean) ? ' (منذ ' + r.clean + ')' : '') + ' • المبلغ ' + r.price + ' • ' + r.time));
-      c.appendChild(el('div', 'm', 'الفحص الآلي: ' + r.check + (r.notes ? ' • ' + r.notes : '') + (r.checkin ? ' • دخل ' + r.checkin : '')));
+      c.appendChild(el('div', 'm', 'الجوال 0' + String(r.phone).slice(3) + ' • الامتناع: ' + WR.cleanText(r.clean) + (/^\d{4}-\d{2}-\d{2}$/.test(r.clean) ? ' (منذ ' + r.clean + ')' : '') + ' • ' + r.time));
+      var mo = el('div', 'money');
+      mo.appendChild(document.createTextNode('المستحق ' + r.price + ' • المدفوع '));
+      var paidShown = r.paid == null ? (r.status === 'مقبول' ? r.price + ' (لم يُسجَّل، يُحسب كالمستحق)' : 'لم يُسجَّل') : String(r.paid);
+      mo.appendChild(el('b', r.paid != null && r.paid < r.price ? 'short' : '', paidShown));
+      if (r.method) mo.appendChild(document.createTextNode(' • ' + r.method));
+      c.appendChild(mo);
+      c.appendChild(el('div', 'm', 'الفحص الآلي: ' + (r.check || '—') + (r.notes ? ' • ' + r.notes : '') + (r.checkin ? ' • دخل ' + r.checkin : '')));
       var a = el('div', 'acts');
       if (r.receipt) { var rc = el('a', '', 'فتح الإيصال'); rc.href = r.receipt; rc.target = '_blank'; a.appendChild(rc); }
       if (r.status === 'بانتظار التحقق') a.appendChild(btn('اعتماد وإصدار الدعوة', 'approve', r, 'pri'));
@@ -73,9 +139,32 @@
       wa.href = WR.waLink(r.phone, r.status === 'مقبول'
         ? 'السلام عليكم، معك مسؤول التسجيل في الملتقى الشتوي ٢٠٢٧. تم تأكيد تسجيلك باسم «' + r.name + '»، رقم الدعوة ' + r.entry + '. رابط دعوتك: ' + base + 'invite.html?t=' + r.id
         : 'السلام عليكم، معك مسؤول التسجيل في الملتقى الشتوي ٢٠٢٧. وصلنا تسجيلك باسم «' + r.name + '» ونحتاج نتأكد من إيصال التحويل معك.');
-      a.appendChild(wa); c.appendChild(a); box.appendChild(c);
+      a.appendChild(wa);
+      var eb = el('button', '', 'تعديل المبلغ'); eb.type = 'button'; eb.onclick = function () { editBox(c, r); eb.disabled = true; };
+      a.appendChild(eb);
+      c.appendChild(a); box.appendChild(c);
     });
     if (!box.children.length) box.appendChild(el('p', 'note', 'لا توجد تسجيلات هنا.'));
+  }
+  function editBox(card, r) {
+    var f = el('div', 'edit');
+    var inp = el('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = r.paid == null ? r.price : r.paid; inp.setAttribute('aria-label', 'المبلغ المدفوع');
+    var sel = el('select'); sel.setAttribute('aria-label', 'طريقة الدفع');
+    ['تحويل', 'نقدًا'].forEach(function (m) { var o = el('option', '', m); o.value = m; if ((r.method || 'تحويل') === m) o.selected = true; sel.appendChild(o); });
+    var save = el('button', 'pri', 'حفظ'); save.type = 'button';
+    var cancel = el('button', '', 'إلغاء'); cancel.type = 'button';
+    var msg = el('span', 'err', ''); msg.style.margin = '0';
+    [el('span', 'note', 'المبلغ المدفوع'), inp, sel, save, cancel, msg].forEach(function (x) { f.appendChild(x); });
+    [save, cancel].forEach(function (b) { b.style.cssText = 'font:inherit;font-size:.8rem;padding:6px 12px;border-radius:10px;border:1px solid var(--line);cursor:pointer;' + (b === save ? 'background:var(--gold);color:#1c1606;border-color:var(--gold)' : 'background:transparent;color:var(--gold2)'); });
+    cancel.onclick = function () { render(); };
+    save.onclick = function () {
+      var v = WR.parseAmount(inp.value);
+      if (v === null) { msg.textContent = 'اكتب المبلغ بالأرقام (صفر مسموح)'; return; }
+      if (!confirm('تعديل المبلغ المدفوع لـ«' + r.name + '» إلى ' + v + ' ريال (' + sel.value + ')؟')) return;
+      save.disabled = true;
+      API.call('setpaid', { pin: pin, id: r.id, amount: v, method: sel.value }).then(function (x) { if (!x || !x.ok) { if (x && x.auth === false) return load(); msg.textContent = (x && x.error) || 'تعذّر الحفظ'; save.disabled = false; return; } load(); });
+    };
+    card.appendChild(f); inp.focus(); inp.select();
   }
   function btn(txt, action, r, cls) {
     var b = el('button', cls || '', txt); b.type = 'button';
@@ -85,6 +174,48 @@
     };
     return b;
   }
+  // ---- registration at the door (phase 2)
+  (function () {
+    var MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    var add = function (sel, v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
+    for (var d = 1; d <= 31; d++) add($('cDay'), d, WR.arNum(d));
+    MON.forEach(function (m, i) { add($('cMon'), i + 1, WR.arNum(i + 1) + ' — ' + m); });
+    for (var y = +WR.riyadhDate().slice(0, 4); y >= 1950; y--) add($('cYear'), y, WR.arNum(y));
+    ['cDay', 'cMon', 'cYear'].forEach(function (id) { $(id).addEventListener('change', showDur); });
+  })();
+  function cleanValue() {
+    var y = $('cYear').value, m = $('cMon').value, d = $('cDay').value;
+    return y && m && d ? WR.parseCleanDate(y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2)) : '';
+  }
+  function showDur() {
+    var v = cleanValue(), all = $('cYear').value && $('cMon').value && $('cDay').value;
+    $('cleanOut').classList.toggle('bad', !!(all && !v));
+    $('cleanOut').textContent = v ? 'مدة الامتناع يوم الملتقى: ' + WR.cleanDurationAr(v) : all ? 'التاريخ غير صحيح أو في المستقبل' : '';
+  }
+  function resetWalkin() {
+    $('wForm').reset(); $('wIn').checked = true; $('cleanOut').textContent = ''; $('wErr').textContent = '';
+    $('amount').value = String(WR.priceFor()); $('wPrice').textContent = WR.arNum(WR.priceFor());
+  }
+  $('wOpen').onclick = function () { resetWalkin(); $('wDone').classList.add('hidden'); $('wForm').classList.remove('hidden'); $('wOpen').classList.add('hidden'); $('wName').focus(); };
+  $('wClose').onclick = function () { $('wForm').classList.add('hidden'); $('wOpen').classList.remove('hidden'); };
+  $('wForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('wName').value.trim(), clean = cleanValue(), phone = WR.normalizePhone($('wPhone').value);
+    var m = document.querySelector('input[name=wMethod]:checked'), amount = WR.parseAmount($('amount').value);
+    var err = !name ? 'اكتب الاسم' : !clean ? 'اختر تاريخ الامتناع: اليوم والشهر والسنة (لا يكون في المستقبل)' : !phone ? 'رقم الجوال غير صحيح (مثال: 0551234567)'
+      : !m ? 'اختر طريقة الدفع: نقدًا أو تحويل' : amount === null ? 'اكتب المبلغ المدفوع بالأرقام (صفر مسموح)' : '';
+    $('wErr').textContent = err; if (err) return;
+    $('wSend').disabled = true;
+    API.call('walkin', { pin: pin, name: name, clean: clean, phone: phone, method: m.value, amount: amount, inNow: $('wIn').checked }).then(function (r) {
+      $('wSend').disabled = false;
+      if (!r || !r.ok) { if (r && r.auth === false) return load(); $('wErr').textContent = (r && r.error) || 'تعذّر الحفظ، حاول مرة أخرى'; return; }
+      resetWalkin();
+      $('wDone').textContent = 'تم: «' + r.name + '» — رقم الدعوة ' + r.entry + ' • المدفوع ' + r.paid + ' (' + r.method + ')' + (r.checkin ? ' • أُشِّر دخوله' : '');
+      $('wDone').classList.remove('hidden'); $('wName').focus();
+      load();
+    });
+  });
+
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return;
     filter = b.dataset.f; [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); render(); });
   $('q').addEventListener('input', render);

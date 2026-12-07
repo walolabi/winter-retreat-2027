@@ -6,7 +6,7 @@ var API = (function () {
   var URL_ = (window.WR_CONFIG && WR_CONFIG.API_URL || '').trim();
   var DEMO = !URL_;
   var KEY = 'wr27_demo_v1';
-  var DEMO_DOOR_PIN = '1234', DEMO_ADMIN_PIN = '12345678';
+  var DEMO_DOOR_PIN = '1234', DEMO_ADMIN_PIN = '12345678', DEMO_REPORT_PIN = '87654321';   // demo-mode fixtures only (this browser), not the real codes
 
   function remote(action, payload) {
     var body = Object.assign({ action: action }, payload || {});
@@ -67,7 +67,8 @@ var API = (function () {
             status: ok ? 'مقبول' : 'بانتظار التحقق', entry: ok ? WR.formatEntry(++db.seq) : '', hash: hash,
             check: check.suspect ? 'غير مطابق — ' + check.by : check.ok ? 'مطابق — ' + check.by + ' + المبلغ ' + price
               : check.accountOk ? 'الحساب مطابق (' + check.by + ') لكن المبلغ ' + price + ' لم يظهر' : check.amountOk ? 'المبلغ ظهر لكن لم يظهر حساب اللجنة' : 'غير مطابق',
-            notes: notes.join(' • '), checkin: 0, ocr: String(text).replace(/\s+/g, ' ').slice(0, 400) };
+            notes: notes.join(' • '), checkin: 0, ocr: String(text).replace(/\s+/g, ' ').slice(0, 400),
+            paid: ok ? price : null, method: WR.METHOD.TRANSFER, source: WR.SOURCE.WEB };
           db.rows.push(row); save(db);
           return ok ? { ok: true, status: 'accepted', name: row.name, entry: row.entry, token: row.id } : { ok: true, status: 'pending' };
         });
@@ -121,17 +122,52 @@ var API = (function () {
         if (!pinOk(p.pin, true)) return Promise.resolve({ ok: false, auth: false, error: 'الرمز غير صحيح' });
         return Promise.resolve({ ok: true, stats: stats(db), rows: db.rows.map(function (x) {
           return { id: x.id, time: stamp(x.time), name: x.name, phone: x.phone, clean: x.clean, status: x.status, entry: x.entry,
-            price: x.price, check: x.check, receipt: '', checkin: x.checkin ? clock(x.checkin) : '', notes: x.notes };
+            price: x.price, check: x.check, receipt: '', checkin: x.checkin ? clock(x.checkin) : '', notes: x.notes,
+            paid: x.paid == null ? null : x.paid, method: x.method || '', source: x.source || WR.SOURCE.WEB };
         }) });
       case 'approve': case 'cancel': case 'restore': {
         if (!pinOk(p.pin, true)) return Promise.resolve({ ok: false, auth: false, error: 'الرمز غير صحيح' });
         var row = db.rows.filter(function (x) { return x.id === p.id; })[0];
         if (!row) return Promise.resolve({ ok: false, error: 'لم يُعثر على التسجيل' });
-        if (action === 'approve' && row.status !== 'مقبول') { row.entry = row.entry || WR.formatEntry(++db.seq); row.status = 'مقبول'; row.notes = (row.notes ? row.notes + ' • ' : '') + 'اعتُمد يدويًا ' + stamp(Date.now()); }
+        if (action === 'approve' && row.status !== 'مقبول') { row.entry = row.entry || WR.formatEntry(++db.seq); row.status = 'مقبول'; if (row.paid == null) row.paid = row.price; row.notes = (row.notes ? row.notes + ' • ' : '') + 'اعتُمد يدويًا ' + stamp(Date.now()); }
         if (action === 'cancel') { row.status = 'ملغاة'; row.notes = (row.notes ? row.notes + ' • ' : '') + 'أُلغيت ' + stamp(Date.now()); }
         if (action === 'restore') { row.status = row.entry ? 'مقبول' : 'بانتظار التحقق'; row.notes = (row.notes ? row.notes + ' • ' : '') + 'أُعيدت ' + stamp(Date.now()); }
         save(db);
         return Promise.resolve({ ok: true, status: row.status, entry: row.entry, token: row.id });
+      }
+      case 'walkin': {
+        if (!pinOk(p.pin, true)) return Promise.resolve({ ok: false, auth: false, error: 'الرمز غير صحيح' });
+        var wn = String(p.name || '').trim().slice(0, 60), wph = WR.normalizePhone(p.phone), wc = WR.parseCleanDate(p.clean),
+            wm = WR.normMethod(p.method), wa = WR.parseAmount(p.amount);
+        var we = !wn ? 'اكتب الاسم' : !wc ? 'اختر تاريخ الامتناع (يوم، شهر، سنة)' : !wph ? 'رقم الجوال غير صحيح' : !wm ? 'اختر طريقة الدفع: نقدًا أو تحويل' : wa === null ? 'اكتب المبلغ المدفوع بالأرقام (صفر مسموح)' : '';
+        if (we) return Promise.resolve({ ok: false, error: we });
+        var same2 = db.rows.filter(function (x) { return x.phone === wph; }).length;
+        var wrow = { id: token(), time: Date.now(), name: wn, phone: wph, clean: wc, price: WR.priceFor(), status: 'مقبول', entry: WR.formatEntry(++db.seq),
+          hash: '', check: 'بدون إيصال — سجّله مسؤول التسجيل', checkin: p.inNow ? Date.now() : 0, ocr: '',
+          notes: (p.test === true ? 'تسجيل تجريبي • ' : '') + 'سجّله مسؤول التسجيل عند الباب ' + stamp(Date.now()) + (same2 ? ' • الرقم نفسه مسجّل ' + same2 + ' مرة قبل هذا' : ''),
+          paid: wa, method: wm, source: WR.SOURCE.DOOR };
+        db.rows.push(wrow); save(db);
+        return Promise.resolve({ ok: true, entry: wrow.entry, token: wrow.id, name: wn, price: wrow.price, paid: wa, method: wm,
+          checkin: wrow.checkin ? clock(wrow.checkin) : '', stats: stats(db) });
+      }
+      case 'setpaid': {
+        if (!pinOk(p.pin, true)) return Promise.resolve({ ok: false, auth: false, error: 'الرمز غير صحيح' });
+        var sa = WR.parseAmount(p.amount), sm = p.method ? WR.normMethod(p.method) : '';
+        if (sa === null) return Promise.resolve({ ok: false, error: 'اكتب المبلغ بالأرقام (صفر مسموح)' });
+        if (p.method && !sm) return Promise.resolve({ ok: false, error: 'طريقة الدفع: نقدًا أو تحويل' });
+        var sr = db.rows.filter(function (x) { return p.id && x.id === p.id; })[0];
+        if (!sr) return Promise.resolve({ ok: false, error: 'لم يُعثر على التسجيل' });
+        sr.notes = (sr.notes ? sr.notes + ' • ' : '') + 'عُدّل المبلغ المدفوع ' + (sr.paid == null ? '(لم يكن مسجّلًا)' : sr.paid) + ' ← ' + sa + ' ' + stamp(Date.now());
+        sr.paid = sa; if (sm) sr.method = sm; save(db);
+        return Promise.resolve({ ok: true, paid: sa, method: sr.method });
+      }
+      case 'report': {
+        if (WR.toLatinDigits(String(p.pin || '')).trim() !== DEMO_REPORT_PIN) return Promise.resolve({ ok: false, auth: false, error: 'الرمز غير صحيح' });
+        return Promise.resolve({ ok: true, at: stamp(Date.now()), report: WR.financeReport(db.rows.map(function (x) {
+          return { name: x.name, entry: x.entry, status: x.status === 'مقبول' ? 'ok' : x.status === 'ملغاة' ? 'cancelled' : 'pending',
+            due: x.price, paid: x.paid == null ? null : x.paid, method: x.method, door: x.source === WR.SOURCE.DOOR, checkin: !!x.checkin,
+            clean: x.clean, test: /تسجيل تجريبي/.test(x.notes || '') };
+        })) });
       }
     }
     return Promise.resolve({ ok: false, error: 'إجراء غير معروف' });
@@ -139,7 +175,7 @@ var API = (function () {
 
   return {
     DEMO: DEMO,
-    DEMO_PINS: { door: DEMO_DOOR_PIN, admin: DEMO_ADMIN_PIN },
+    DEMO_PINS: { door: DEMO_DOOR_PIN, admin: DEMO_ADMIN_PIN, report: DEMO_REPORT_PIN },
     call: function (action, payload) { return DEMO ? demo(action, payload || {}) : remote(action, payload); },
     clearDemo: function () { localStorage.removeItem(KEY); }
   };
