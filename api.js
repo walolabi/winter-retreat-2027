@@ -8,11 +8,23 @@ var API = (function () {
   var KEY = 'wr27_demo_v1';
   var DEMO_DOOR_PIN = '1234', DEMO_ADMIN_PIN = '12345678', DEMO_REPORT_PIN = '87654321';   // demo-mode fixtures only (this browser), not the real codes
 
+  // Trust tokens: after a right code the server hands this device a token (useless without the code).
+  // Sent with every call, it lets the right code in even while strangers' wrong guesses have locked new logins.
+  var TKEY = 'wr27_trust';
+  function trusts() { try { return JSON.parse(localStorage.getItem(TKEY)) || {}; } catch (e) { return {}; } }
+  function keepTrust(t) {
+    if (typeof t !== 'string' || !/^(door|admin)\.[a-f0-9]{16}\.[a-f0-9]{40}$/.test(t)) return;
+    var all = trusts(); all[t.split('.')[0]] = t;
+    try { localStorage.setItem(TKEY, JSON.stringify(all)); } catch (e) {}
+  }
   function remote(action, payload) {
     var body = Object.assign({ action: action }, payload || {});
+    var all = trusts(), list = [all.door, all.admin].filter(Boolean);
+    if (list.length && (body.pin || body.testPin)) body.trust = list.join(',');
     // text/plain avoids a CORS preflight; Apps Script reads e.postData.contents
     return fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
       .then(function (r) { return r.json(); })
+      .then(function (r) { if (r && r.trust) { keepTrust(r.trust); delete r.trust; } return r; })
       .catch(function () { return { ok: false, error: 'تعذّر الاتصال، تأكد من الإنترنت وحاول مرة أخرى' }; });
   }
 
