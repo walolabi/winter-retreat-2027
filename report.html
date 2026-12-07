@@ -11,7 +11,8 @@
   .rep { max-width: 760px; margin: 0 auto; padding: 18px 16px 48px; }
   .rep h1 { margin: 0; font-size: 1.2rem; color: var(--gold); font-weight: 600; }
   .sub { color: var(--mute); font-size: .82rem; margin: 2px 0 0; }
-  .kpis { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .kpi.main { grid-column: 1 / -1; }
   .kpi { background: rgba(18,29,69,.8); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
   .kpi small { display: block; color: var(--mute); font-size: .78rem; }
   .kpi b { display: block; font-size: 1.6rem; color: var(--sand); font-weight: 700; line-height: 1.35; }
@@ -32,13 +33,38 @@
   .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
   .acts button { font: inherit; font-size: .85rem; padding: 7px 14px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--gold2); cursor: pointer; }
   .login { max-width: 380px; margin: 60px auto; }
-  @media (max-width: 520px) { .kpis { grid-template-columns: 1fr 1fr; } .kpi.main { grid-column: 1 / -1; } }
+  .kpi.net b { color: var(--gold); font-size: 2rem; }
+  .kpi.net.neg b { color: #ffb4b6; }
+  td.neg { color: #ffb4b6; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 12px; }
+  .seg label { position: relative; text-align: center; padding: 11px 6px; cursor: pointer; color: var(--mute); font-size: .95rem; }
+  .seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .seg label:has(input:checked) { background: rgba(226,176,79,.16); color: var(--gold2); font-weight: 600; }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: -3px; }
+  .lrow { display: grid; grid-template-columns: 1fr 9.5rem; gap: 10px; }
+  .lrow input { width: 100%; }
+  #lAmount { direction: ltr; text-align: right; }
+  .lbtns { display: flex; gap: 8px; margin-top: 14px; }
+  .lbtns .btn { margin-top: 0; padding: 12px; font-size: 1rem; }
+  .lbtns .btn.ghost { width: auto; flex: 0 0 auto; padding-inline: 18px; }
+  .ok-msg { color: #9be3bd; font-size: .85rem; min-height: 1.2em; margin: 8px 0 0; }
+  .ltype { display: inline-block; font-size: .72rem; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--mute); margin-inline-start: 6px; white-space: nowrap; }
+  .ltype.in { color: #9be3bd; border-color: rgba(63,191,127,.45); }
+  td small.log { display: block; color: var(--mute); font-size: .74rem; margin-top: 2px; }
+  td.ops { white-space: nowrap; text-align: end; width: 1%; }
+  td.ops button { font: inherit; font-size: .8rem; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--gold2); cursor: pointer; margin-inline-start: 4px; }
+  td.ops button.del { color: #ffb4b6; border-color: rgba(229,72,77,.4); }
+  tr.editing td { background: rgba(226,176,79,.08); }
+  .lsub { margin: 14px 0 4px; font-size: .92rem; color: var(--sand); font-weight: 600; }
+  @media (max-width: 520px) { .lrow { grid-template-columns: 1fr 7.5rem; } td.ops button { display: block; width: 100%; margin: 0 0 6px; } }
+  @media (max-width: 520px) { .kpis { grid-template-columns: 1fr 1fr; } .kpi.main, .kpi.wide { grid-column: 1 / -1; } }
   @media print {
     body { background: #fff; color: #111; }
     .card, .kpi { background: #fff; border-color: #bbb; }
     .card h2, .rep h1, .kpi.main b, .clean-big { color: #7a5a12; }
     .kpi b, td.n, tr.total td { color: #111; }
-    .acts, .demo-bar { display: none !important; }
+    .acts, .demo-bar, #lForm, td.ops, th.ops { display: none !important; }
+    .kpi.net b, td.neg { color: #111; }
     .sub, th, tr.sub td, .note, .missing li small, .kpi small { color: #555; }
   }
 </style>
@@ -59,13 +85,45 @@
   <p class="sub" id="at"></p>
 
   <section class="kpis" aria-label="الملخص">
-    <div class="kpi main"><small>مجموع الإيرادات</small><b><bdi id="kRev">٠</bdi> <span>ريال</span></b></div>
+    <div class="kpi main net" id="kNetBox"><small>الصافي (مجموع الإيرادات ناقص المصروفات)</small><b><bdi id="kNet">٠</bdi> <span>ريال</span></b></div>
+    <div class="kpi wide"><small>إيرادات الدعوات</small><b><bdi id="kRev">٠</bdi> <span>ريال</span></b></div>
     <div class="kpi"><small>المسجّلون (دعوات مؤكدة)</small><b id="kReg">٠</b></div>
     <div class="kpi"><small>الحضور</small><b id="kIn">٠</b></div>
   </section>
 
   <section class="card">
-    <h2>تفصيل المدفوعات</h2>
+    <h2>الملخص المالي</h2>
+    <table><thead><tr><th>البند</th><th class="n">العدد</th><th class="n">المبلغ</th></tr></thead><tbody id="tSum"></tbody></table>
+  </section>
+
+  <section class="card" id="ledgerCard">
+    <h2>المصروفات والإيرادات الأخرى</h2>
+    <p class="lead">سجّل ما اشتُري للملتقى، أو أي إيراد غير الدعوات (تبرع مثلًا). يُحفظ في جدول الملتقى فيظهر على كل الأجهزة، ويدخل في الملخص أعلاه.</p>
+    <form id="lForm" novalidate>
+      <div class="seg" role="radiogroup" aria-label="النوع">
+        <label><input type="radio" name="lType" value="expense" checked> مصروف</label>
+        <label><input type="radio" name="lType" value="income"> إيراد آخر</label>
+      </div>
+      <div class="lrow">
+        <label class="f">البند<input type="text" id="lItem" maxlength="80" autocomplete="off" placeholder="مثل: ماء وضيافة"></label>
+        <label class="f">المبلغ (ريال)<input type="text" id="lAmount" inputmode="decimal" autocomplete="off" placeholder="٠"></label>
+      </div>
+      <p class="err" id="lErr" role="alert"></p>
+      <div class="lbtns">
+        <button class="btn" type="submit" id="lSave">إضافة</button>
+        <button class="btn ghost hidden" type="button" id="lCancel">إلغاء التعديل</button>
+      </div>
+      <p class="ok-msg" id="lOk" role="status"></p>
+    </form>
+    <p class="lsub">المصروفات</p>
+    <table><thead><tr><th>البند</th><th class="n">المبلغ</th><th class="ops"></th></tr></thead><tbody id="tExp"></tbody></table>
+    <p class="lsub">الإيرادات الأخرى</p>
+    <table><thead><tr><th>البند</th><th class="n">المبلغ</th><th class="ops"></th></tr></thead><tbody id="tInc"></tbody></table>
+    <p class="note" id="lNote"></p>
+  </section>
+
+  <section class="card">
+    <h2>تفصيل مدفوعات الدعوات</h2>
     <p class="lead">كل شخص يُقارن بالمبلغ المطلوب منه: ٣٠٠ لمن سجّل حتى ١٠ يناير ٢٠٢٧، و٣٥٠ بعده وعند الباب.</p>
     <table><thead><tr><th>الفئة</th><th class="n">العدد</th><th class="n">المبلغ</th></tr></thead><tbody id="tPay"></tbody></table>
   </section>
@@ -99,14 +157,14 @@
 </main>
 
 <script src="config.js?v=2"></script>
-<script src="shared.js?v=5"></script>
-<script src="api.js?v=4"></script>
+<script src="shared.js?v=6"></script>
+<script src="api.js?v=5"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   if (API.DEMO) $('demoBar').classList.remove('hidden');
   var KEY = 'wr27_report', pin = sessionStorage.getItem(KEY) || '';
-  var n = function (v) { return Number(v || 0).toLocaleString('ar-SA', { maximumFractionDigits: 0 }); };
+  var n = function (v) { return Number(v || 0).toLocaleString('ar-SA', { maximumFractionDigits: 2 }); };
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function tr(body, label, count, sum, cls) {
     var r = el('tr', cls || ''); r.appendChild(el('td', '', label));
@@ -118,6 +176,16 @@
   function show(r, at) {
     var R = r;
     $('at').textContent = 'محسوب الآن من جدول التسجيلات' + (at ? ' — ' + at : '');
+    var T = R.totals || { invites: R.revenue, other: 0, income: R.revenue, expenses: 0, net: R.revenue }, LG = R.ledger || { items: [], expenses: { count: 0, sum: 0 }, income: { count: 0, sum: 0 } };
+    $('kNet').textContent = n(T.net); $('kNetBox').classList.toggle('neg', T.net < 0);
+    var sb = $('tSum'); sb.innerHTML = '';
+    tr(sb, 'إيرادات الدعوات (المسجّلون المؤكدون)', R.registered, T.invites);
+    tr(sb, 'إيرادات أخرى', LG.income.count, T.other);
+    tr(sb, 'مجموع الإيرادات', null, T.income, 'total');
+    tr(sb, 'المصروفات', LG.expenses.count, T.expenses);
+    tr(sb, 'الصافي', null, T.net, 'total');
+    if (T.net < 0) sb.lastChild.lastChild.className = 'n neg';
+    drawLedger(LG);
     $('kRev').textContent = n(R.revenue); $('kReg').textContent = n(R.registered); $('kIn').textContent = n(R.attended);
 
     var p = $('tPay'); p.innerHTML = '';
@@ -130,7 +198,7 @@
       tr(p, 'دفع أكثر من المطلوب منه', R.more.count, R.more.sum);
       R.more.byAmount.forEach(function (x) { tr(p, 'دفع ' + n(x.amount) + ' ريال', x.count, x.sum, 'sub'); });
     }
-    tr(p, 'المجموع', R.registered, R.revenue, 'total');
+    tr(p, 'مجموع إيرادات الدعوات', R.registered, R.revenue, 'total');
 
     var m = $('tMethod'); m.innerHTML = '';
     var keys = Object.keys(R.byMethod);
@@ -158,6 +226,86 @@
     if (R.tests) f.push('استُبعدت ' + n(R.tests) + ' تسجيلات تجريبية.');
     $('foot').textContent = f.join(' ');
   }
+
+  // ---- expenses / other income
+  var editId = '', items = {};
+  function lType() { var c = document.querySelector('input[name=lType]:checked'); return c ? c.value : ''; }
+  function resetForm() {
+    editId = ''; $('lItem').value = ''; $('lAmount').value = ''; $('lSave').textContent = 'إضافة';
+    $('lCancel').classList.add('hidden'); $('lErr').textContent = '';
+    document.querySelectorAll('tr.editing').forEach(function (r) { r.classList.remove('editing'); });
+  }
+  function drawLedger(LG) {
+    items = {};
+    [['expense', 'tExp'], ['income', 'tInc']].forEach(function (k) {
+      var body = $(k[1]); body.innerHTML = '';
+      var list = LG.items.filter(function (x) { return x.type === k[0]; });
+      if (!list.length) { var e = el('tr'); var td = el('td', 'note', k[0] === 'expense' ? 'لا توجد مصروفات مسجّلة بعد' : 'لا توجد إيرادات أخرى بعد'); td.colSpan = 3; e.appendChild(td); body.appendChild(e); return; }
+      list.forEach(function (x) {
+        items[x.id] = x;
+        var r = el('tr'); r.dataset.id = x.id; if (x.id === editId) r.className = 'editing';
+        var a = el('td', '', x.item);
+        if (x.log) { var lm = /^(\S+) (\d{4}-\d{2}-\d{2} \d{2}:\d{2})/.exec(x.log), sm = el('small', 'log', lm ? lm[1] + ' ' : x.log);
+          if (lm) { var bd = el('bdi', '', lm[2]); bd.dir = 'ltr'; sm.appendChild(bd); } a.appendChild(sm); }
+        r.appendChild(a);
+        r.appendChild(el('td', 'n', x.amount == null ? 'مبلغ غير مقروء في الجدول' : n(x.amount) + ' ريال'));
+        var o = el('td', 'ops');
+        if (x.id) {
+          var b1 = el('button', '', 'تعديل'); b1.type = 'button'; b1.dataset.op = 'edit'; b1.setAttribute('aria-label', 'تعديل ' + x.item);
+          var b2 = el('button', 'del', 'حذف'); b2.type = 'button'; b2.dataset.op = 'delete'; b2.setAttribute('aria-label', 'حذف ' + x.item);
+          o.appendChild(b1); o.appendChild(b2);
+        }
+        r.appendChild(o); body.appendChild(r);
+      });
+      var t = el('tr', 'total'); t.appendChild(el('td', '', 'المجموع'));
+      t.appendChild(el('td', 'n', n(k[0] === 'expense' ? LG.expenses.sum : LG.income.sum) + ' ريال')); t.appendChild(el('td')); body.appendChild(t);
+    });
+    var notes = [];
+    if (LG.bad) notes.push(n(LG.bad) + ' بند في الجدول مبلغه غير مقروء، فلم يدخل في المجموع. صحّحه من هنا أو من الجدول.');
+    if (LG.deleted) notes.push('البنود المحذوفة (' + n(LG.deleted) + ') باقية في الجدول مع سبب الحذف ووقته، ولا تدخل في الحساب.');
+    $('lNote').textContent = notes.join(' ');
+  }
+  function sendLedger(body, okText) {
+    $('lErr').textContent = ''; $('lOk').textContent = ''; $('lSave').disabled = true;
+    return API.call('ledger', Object.assign({ pin: pin }, body)).then(function (r) {
+      $('lSave').disabled = false;
+      if (!r || !r.ok) {
+        if (r && r.auth === false) { sessionStorage.removeItem(KEY); pin = ''; $('repView').classList.add('hidden'); $('loginView').classList.remove('hidden'); $('loginErr').textContent = r.error || ''; return; }
+        $('lErr').textContent = (r && r.error) || 'تعذّر الحفظ، حاول مرة أخرى'; return;
+      }
+      resetForm(); show(r.report, r.at);
+      $('lOk').textContent = r.done === 'same' ? 'لا يوجد تغيير.' : okText;
+    });
+  }
+  $('lForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var item = $('lItem').value.trim(), amt = $('lAmount').value.trim(), type = lType();
+    if (!item) { $('lErr').textContent = 'اكتب البند'; $('lItem').focus(); return; }
+    if (WR.parseMoney(amt) === null) { $('lErr').textContent = 'اكتب المبلغ رقمًا أكبر من صفر (مثل ٢٥٠ أو ١٢٫٥٠)'; $('lAmount').focus(); return; }
+    var label = (type === 'expense' ? 'المصروف' : 'الإيراد');
+    sendLedger({ op: editId ? 'edit' : 'add', id: editId || undefined, type: type, item: item, amount: amt },
+      editId ? 'حُفظ التعديل.' : 'أُضيف ' + label + ': ' + item + ' — ' + n(WR.parseMoney(amt)) + ' ريال.');
+  });
+  $('lCancel').onclick = resetForm;
+  ['tExp', 'tInc'].forEach(function (id) {
+    $(id).addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-op]'); if (!b) return;
+      var x = items[b.closest('tr').dataset.id]; if (!x) return;
+      if (b.dataset.op === 'edit') {
+        resetForm(); editId = x.id;
+        document.querySelector('input[name=lType][value=' + x.type + ']').checked = true;
+        $('lItem').value = x.item; $('lAmount').value = x.amount == null ? '' : String(x.amount);
+        $('lSave').textContent = 'حفظ التعديل'; $('lCancel').classList.remove('hidden');
+        b.closest('tr').classList.add('editing');
+        $('lForm').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('lItem').focus({ preventScroll: true });
+      } else {
+        var what = (x.type === 'expense' ? 'المصروف' : 'الإيراد') + ' «' + x.item + '»' + (x.amount == null ? '' : ' (' + n(x.amount) + ' ريال)');
+        if (!window.confirm('حذف ' + what + '؟\nيُخرج من الحساب، ويبقى في جدول الملتقى مكتوبًا عليه «محذوف» مع وقت الحذف.')) return;
+        if (editId === x.id) resetForm();
+        sendLedger({ op: 'delete', id: x.id }, 'حُذف ' + what + '.');
+      }
+    });
+  });
 
   function load() {
     return API.call('report', { pin: pin }).then(function (r) {

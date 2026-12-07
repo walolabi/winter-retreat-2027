@@ -173,13 +173,37 @@ var API = (function () {
         sr.paid = sa; if (sm) sr.method = sm; save(db);
         return Promise.resolve({ ok: true, paid: sa, method: sr.method });
       }
-      case 'report': {
+      case 'report': case 'ledger': {
         if (WR.toLatinDigits(String(p.pin || '')).trim() !== DEMO_REPORT_PIN) return Promise.resolve({ ok: false, auth: false, error: 'الرمز غير صحيح' });
-        return Promise.resolve({ ok: true, at: stamp(Date.now()), report: WR.financeReport(db.rows.map(function (x) {
+        var L = db.ledger || (db.ledger = []), done = '';
+        if (action === 'ledger') {
+          var op = p.op, lt = WR.ledgerType(p.type), li = String(p.item || '').replace(/[\u0000-\u001F\u007F<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80), la = WR.parseMoney(p.amount);
+          if (op !== 'add' && op !== 'edit' && op !== 'delete') return Promise.resolve({ ok: false, error: 'إجراء غير معروف' });
+          if (op !== 'delete') {
+            if (!lt) return Promise.resolve({ ok: false, error: 'اختر: مصروف أو إيراد آخر' });
+            if (!li) return Promise.resolve({ ok: false, error: 'اكتب البند (ما الذي اشتُري أو مصدر الإيراد)' });
+            if (la === null) return Promise.resolve({ ok: false, error: 'اكتب المبلغ رقمًا أكبر من صفر (مثل ٢٥٠ أو ١٢٫٥٠)' });
+          }
+          if (op === 'add') { L.push({ id: token().slice(0, 12), type: lt, item: li, amount: la, time: Date.now(), state: '', log: ['أُضيف ' + stamp(Date.now())] }); done = 'added'; }
+          else {
+            var lx = L.filter(function (x) { return p.id && x.id === p.id; })[0];
+            if (!lx) return Promise.resolve({ ok: false, error: 'لم يُعثر على البند. حدّث الصفحة.' });
+            if (lx.state) return Promise.resolve({ ok: false, error: 'هذا البند محذوف من قبل' });
+            if (op === 'delete') { lx.state = WR.LEDGER.DELETED; lx.log.push('حُذف ' + stamp(Date.now())); done = 'deleted'; }
+            else if (lx.type === lt && lx.item === li && lx.amount === la) done = 'same';
+            else { lx.log.push('عُدّل ' + stamp(Date.now()) + ': ' + lx.item + ' ' + lx.amount + ' ← ' + li + ' ' + la); lx.type = lt; lx.item = li; lx.amount = la; done = 'edited'; }
+          }
+          save(db);
+        }
+        var R = WR.financeReport(db.rows.map(function (x) {
           return { name: x.name, entry: x.entry, status: x.status === 'مقبول' ? 'ok' : x.status === 'ملغاة' ? 'cancelled' : 'pending',
             due: x.price, paid: x.paid == null ? null : x.paid, method: x.method, door: x.source === WR.SOURCE.DOOR, checkin: !!x.checkin,
             clean: x.clean, test: /تسجيل تجريبي/.test(x.notes || '') };
-        })) });
+        }));
+        var act = L.filter(function (x) { return !x.state; }).map(function (x) {
+          return { id: x.id, type: x.type, item: x.item, amount: x.amount, time: stamp(x.time), log: x.log[x.log.length - 1] };
+        });
+        return Promise.resolve({ ok: true, at: stamp(Date.now()), done: done || undefined, report: WR.withLedger(R, act, { deleted: L.length - act.length }) });
       }
     }
     return Promise.resolve({ ok: false, error: 'إجراء غير معروف' });

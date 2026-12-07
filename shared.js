@@ -325,7 +325,41 @@ var WR = (function () {
     return R;
   }
 
+  // ---------------------------------------------------------------- expenses / other income (report code only)
+  var LEDGER = { EXPENSE: 'مصروف', INCOME: 'إيراد آخر', DELETED: 'محذوف', ACTIVE: 'فعّال' };
+  /** Ledger amount: positive, up to 2 decimals, max 1,000,000 (Arabic digits, "ريال", thousands commas ok). Else null. */
+  function parseMoney(s) {
+    if (typeof s === 'number') return isFinite(s) && s > 0 && s <= 1000000 && Math.round(s * 100) === s * 100 ? s : null;
+    var t = toLatinDigits(s).replace(/٫/g, '.').replace(/[\s,٬]/g, '').replace(/(ريال|ر\.?س|SAR)$/i, '');
+    var m = /^(\d{1,7})(?:\.(\d{1,2}))?$/.exec(t);
+    if (!m) return null;
+    var n = Number(m[1] + (m[2] ? '.' + m[2] : ''));
+    return n > 0 && n <= 1000000 ? n : null;
+  }
+  function ledgerType(s) {
+    s = String(s || '').trim();
+    if (s === 'expense' || s === LEDGER.EXPENSE) return 'expense';
+    if (s === 'income' || s === LEDGER.INCOME) return 'income';
+    return '';
+  }
+  /** R = financeReport(...); items = [{id,type:'expense'|'income',item,amount(number|null),time,log}] (active only).
+   *  Adds R.ledger and R.totals. Sums in halalas so 0.1 + 0.2 stays exact. */
+  function withLedger(R, items, extra) {
+    var ex = 0, inc = 0, exN = 0, incN = 0, bad = 0;
+    (items || []).forEach(function (x) {
+      if (x.amount == null) { bad++; return; }
+      var h = Math.round(x.amount * 100);
+      if (x.type === 'expense') { ex += h; exN++; } else if (x.type === 'income') { inc += h; incN++; }
+    });
+    R.ledger = { items: items || [], expenses: { count: exN, sum: ex / 100 }, income: { count: incN, sum: inc / 100 },
+                 bad: bad, deleted: (extra && extra.deleted) || 0 };
+    var inv = Math.round(R.revenue * 100);
+    R.totals = { invites: inv / 100, other: inc / 100, income: (inv + inc) / 100, expenses: ex / 100, net: (inv + inc - ex) / 100 };
+    return R;
+  }
+
   return {
+    LEDGER: LEDGER, parseMoney: parseMoney, ledgerType: ledgerType, withLedger: withLedger,
     IBAN: IBAN, BARQ_DISPLAY: '+966 54 999 8390', OFFICER: '966550900243', EVENT: EVENT,
     toLatinDigits: toLatinDigits, compact: compact, matchReceipt: matchReceipt, amountsIn: amountsIn, holderSeen: holderSeen,
     normalizePhone: normalizePhone, riyadhDate: riyadhDate, priceFor: priceFor,
